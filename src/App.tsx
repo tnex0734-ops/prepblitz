@@ -12,7 +12,9 @@ import LearnPage from "@/pages/LearnPage";
 import QuizPage from "@/pages/QuizPage";
 import ToolsPage from "@/pages/ToolsPage";
 import ProfilePage from "@/pages/ProfilePage";
+import SettingsPage from "@/pages/SettingsPage";
 import LeaderboardPage from "@/pages/LeaderboardPage";
+import SessionPage from "@/pages/SessionPage";
 import NotFound from "@/pages/NotFound";
 import AISummaryPage from "@/pages/tools/AISummaryPage";
 import FlashcardsPage from "@/pages/tools/FlashcardsPage";
@@ -57,7 +59,9 @@ function AnimatedRoutes() {
           <Route path="/tools/video-suggestions" element={<VideoSuggestionsPage />} />
           <Route path="/tools/voice-assistant" element={<VoiceAssistantPage />} />
           <Route path="/tools/collab-session" element={<CollabSessionPage />} />
+          <Route path="/session" element={<SessionPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -92,7 +96,12 @@ function AppRoutes() {
 
 const App = () => {
   useEffect(() => {
-    document.documentElement.classList.add("dark");
+    const saved = localStorage.getItem("prepblitz_theme");
+    if (saved === "light") {
+      document.documentElement.classList.remove("dark");
+    } else {
+      document.documentElement.classList.add("dark");
+    }
   }, []);
 
   return (

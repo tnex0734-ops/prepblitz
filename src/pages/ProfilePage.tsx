@@ -1,16 +1,23 @@
 import { motion } from "framer-motion";
-import { User, Trophy, BookOpen, Clock, Flame, Settings, Moon, Sun } from "lucide-react";
+import { User, Trophy, BookOpen, Clock, Flame, Edit } from "lucide-react";
 import XPBadge from "@/components/XPBadge";
 import BlitzCard from "@/components/BlitzCard";
 import StatCard from "@/components/StatCard";
+import BlitzButton from "@/components/BlitzButton";
 import { useState } from "react";
 
 export default function ProfilePage() {
-  const [darkMode, setDarkMode] = useState(true);
+  const [name, setName] = useState("Student");
+  const [email] = useState("student@example.com");
+  const [isEditing, setIsEditing] = useState(false);
+  const [editName, setEditName] = useState(name);
 
-  const toggleTheme = () => {
-    setDarkMode(!darkMode);
-    document.documentElement.classList.toggle("dark");
+  const handleSave = () => {
+    const trimmed = editName.trim();
+    if (trimmed) {
+      setName(trimmed);
+    }
+    setIsEditing(false);
   };
 
   return (
@@ -21,10 +28,29 @@ export default function ProfilePage() {
         className="text-center"
       >
         <div className="w-20 h-20 rounded-full bg-primary/10 border-2 border-primary mx-auto flex items-center justify-center mb-4">
-          <span className="text-display-m text-primary">S</span>
+          <span className="text-display-m text-primary">{name[0]?.toUpperCase()}</span>
         </div>
-        <h1 className="text-heading text-foreground">Student</h1>
-        <p className="text-small text-muted-foreground">student@example.com</p>
+        {isEditing ? (
+          <div className="flex items-center justify-center gap-2 mb-1">
+            <input
+              type="text"
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleSave()}
+              autoFocus
+              className="bg-secondary border border-border rounded-lg px-3 py-1.5 text-heading text-foreground text-center focus:outline-none focus:ring-2 focus:ring-ring w-48"
+            />
+            <BlitzButton size="sm" onClick={handleSave}>Save</BlitzButton>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center gap-2 mb-1">
+            <h1 className="text-heading text-foreground">{name}</h1>
+            <button onClick={() => { setEditName(name); setIsEditing(true); }} className="text-muted-foreground hover:text-foreground transition-colors">
+              <Edit size={16} strokeWidth={1.5} />
+            </button>
+          </div>
+        )}
+        <p className="text-small text-muted-foreground">{email}</p>
       </motion.div>
 
       <motion.div
@@ -43,30 +69,10 @@ export default function ProfilePage() {
         transition={{ delay: 0.15 }}
         className="grid grid-cols-2 gap-3"
       >
-        <StatCard icon={<BookOpen size={20} strokeWidth={1.5} />} label="Sessions" value={48} />
-        <StatCard icon={<Trophy size={20} strokeWidth={1.5} />} label="Questions" value={342} />
-        <StatCard icon={<Clock size={20} strokeWidth={1.5} />} label="Hours studied" value={18} suffix="h" />
-        <StatCard icon={<Flame size={20} strokeWidth={1.5} />} label="Best streak" value={15} />
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-      >
-        <BlitzCard hoverable={false} className="flex items-center justify-between" onClick={toggleTheme}>
-          <div className="flex items-center gap-3">
-            {darkMode ? <Moon size={20} strokeWidth={1.5} className="text-muted-foreground" /> : <Sun size={20} strokeWidth={1.5} className="text-muted-foreground" />}
-            <span className="text-body text-foreground">{darkMode ? "Dark Mode" : "Light Mode"}</span>
-          </div>
-          <div className={`w-10 h-6 rounded-full relative transition-colors duration-200 ${darkMode ? "bg-primary" : "bg-secondary"}`}>
-            <motion.div
-              className="w-4 h-4 rounded-full bg-card absolute top-1"
-              animate={{ left: darkMode ? 22 : 4 }}
-              transition={{ type: "spring", stiffness: 500, damping: 35 }}
-            />
-          </div>
-        </BlitzCard>
+        <StatCard icon={<BookOpen size={20} strokeWidth={1.5} />} label="Sessions" value={0} />
+        <StatCard icon={<Trophy size={20} strokeWidth={1.5} />} label="Questions" value={0} />
+        <StatCard icon={<Clock size={20} strokeWidth={1.5} />} label="Hours studied" value={0} suffix="h" />
+        <StatCard icon={<Flame size={20} strokeWidth={1.5} />} label="Best streak" value={0} />
       </motion.div>
     </div>
   );
