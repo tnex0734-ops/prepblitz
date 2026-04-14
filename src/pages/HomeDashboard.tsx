@@ -1,11 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { BookOpen, Clock, HelpCircle, ArrowRight, Sparkles } from "lucide-react";
+import { BookOpen, Clock, HelpCircle, ArrowRight, Sparkles, Plus } from "lucide-react";
 import StreakWidget from "@/components/StreakWidget";
 import XPBadge from "@/components/XPBadge";
 import ModeToggle from "@/components/ModeToggle";
 import StatCard from "@/components/StatCard";
-import SubjectCard from "@/components/SubjectCard";
 import BlitzButton from "@/components/BlitzButton";
 import BlitzCard from "@/components/BlitzCard";
 
@@ -15,13 +14,6 @@ const MOTIVATIONAL = [
   "You've got this.",
   "One more session.",
   "Stay sharp.",
-];
-
-const MOCK_SUBJECTS = [
-  { name: "Physics", progress: 72, lastStudied: "2 hours ago" },
-  { name: "Organic Chemistry", progress: 45, lastStudied: "Yesterday" },
-  { name: "Mathematics", progress: 88, lastStudied: "3 hours ago" },
-  { name: "Biology", progress: 31, lastStudied: "2 days ago" },
 ];
 
 function getGreeting() {
@@ -34,6 +26,18 @@ function getGreeting() {
 export default function HomeDashboard() {
   const [mode, setMode] = useState<"fast" | "deep">("fast");
   const [motivational] = useState(() => MOTIVATIONAL[Math.floor(Math.random() * MOTIVATIONAL.length)]);
+  const [subjects, setSubjects] = useState<string[]>([]);
+  const [showInput, setShowInput] = useState(false);
+  const [newSubject, setNewSubject] = useState("");
+
+  const handleAddSubject = () => {
+    const trimmed = newSubject.trim();
+    if (trimmed && !subjects.includes(trimmed)) {
+      setSubjects((prev) => [...prev, trimmed]);
+      setNewSubject("");
+      setShowInput(false);
+    }
+  };
 
   return (
     <div className="max-w-4xl mx-auto px-4 md:px-8 py-8 space-y-8">
@@ -106,35 +110,69 @@ export default function HomeDashboard() {
         <StatCard icon={<Clock size={20} strokeWidth={1.5} />} label="Minutes" value={52} suffix="m" />
       </motion.div>
 
-      {/* Recent Subjects */}
+      {/* Subjects */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.25 }}
       >
-        <h2 className="text-subheading text-foreground font-semibold mb-4">Recent Subjects</h2>
-        <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
-          {MOCK_SUBJECTS.map((s) => (
-            <SubjectCard key={s.name} {...s} />
-          ))}
-        </div>
-      </motion.div>
-
-      {/* Continue Card */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.3 }}
-      >
-        <BlitzCard className="flex items-center justify-between">
-          <div>
-            <p className="text-body font-semibold text-foreground">Continue where you left off</p>
-            <p className="text-small text-muted-foreground">Physics — Wave Optics • 60% done</p>
-          </div>
-          <BlitzButton size="sm" variant="secondary">
-            Resume <ArrowRight size={14} strokeWidth={1.5} className="inline ml-1" />
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-subheading text-foreground font-semibold">Your Subjects</h2>
+          <BlitzButton size="sm" variant="secondary" onClick={() => setShowInput(true)}>
+            <Plus size={14} strokeWidth={1.5} /> Add Subject
           </BlitzButton>
-        </BlitzCard>
+        </div>
+
+        {showInput && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            className="mb-4"
+          >
+            <div className="flex gap-3">
+              <input
+                type="text"
+                value={newSubject}
+                onChange={(e) => setNewSubject(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleAddSubject()}
+                placeholder="e.g. Physics, Chemistry, Mathematics..."
+                autoFocus
+                className="flex-1 bg-secondary border border-border rounded-lg px-4 py-2.5 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
+              />
+              <BlitzButton size="sm" onClick={handleAddSubject}>Add</BlitzButton>
+              <BlitzButton size="sm" variant="ghost" onClick={() => { setShowInput(false); setNewSubject(""); }}>Cancel</BlitzButton>
+            </div>
+          </motion.div>
+        )}
+
+        {subjects.length === 0 && !showInput ? (
+          <BlitzCard className="flex flex-col items-center py-8">
+            <p className="text-body text-muted-foreground mb-3">No subjects yet. Add one to get started.</p>
+            <BlitzButton size="sm" onClick={() => setShowInput(true)}>
+              <Plus size={14} strokeWidth={1.5} /> Add Your First Subject
+            </BlitzButton>
+          </BlitzCard>
+        ) : (
+          <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
+            {subjects.map((name) => (
+              <motion.div
+                key={name}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.98 }}
+                className="min-w-[200px] bg-card border border-border rounded-xl p-4 cursor-pointer flex-shrink-0"
+              >
+                <p className="text-body font-semibold text-foreground mb-1">{name}</p>
+                <p className="text-micro text-muted-foreground">Just added</p>
+                <div className="h-1.5 bg-secondary rounded-full overflow-hidden mt-3">
+                  <div className="h-full bg-primary rounded-full w-0" />
+                </div>
+                <p className="text-micro text-muted-foreground mt-1">0% complete</p>
+              </motion.div>
+            ))}
+          </div>
+        )}
       </motion.div>
 
       {/* Motivational */}

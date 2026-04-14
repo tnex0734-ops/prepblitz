@@ -14,6 +14,14 @@ import ToolsPage from "@/pages/ToolsPage";
 import ProfilePage from "@/pages/ProfilePage";
 import LeaderboardPage from "@/pages/LeaderboardPage";
 import NotFound from "@/pages/NotFound";
+import AISummaryPage from "@/pages/tools/AISummaryPage";
+import FlashcardsPage from "@/pages/tools/FlashcardsPage";
+import CheatsheetPage from "@/pages/tools/CheatsheetPage";
+import AdaptiveQuizPage from "@/pages/tools/AdaptiveQuizPage";
+import AudiobookPage from "@/pages/tools/AudiobookPage";
+import VideoSuggestionsPage from "@/pages/tools/VideoSuggestionsPage";
+import VoiceAssistantPage from "@/pages/tools/VoiceAssistantPage";
+import CollabSessionPage from "@/pages/tools/CollabSessionPage";
 
 const queryClient = new QueryClient();
 
@@ -41,6 +49,14 @@ function AnimatedRoutes() {
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/quiz" element={<QuizPage />} />
           <Route path="/tools" element={<ToolsPage />} />
+          <Route path="/tools/ai-summary" element={<AISummaryPage />} />
+          <Route path="/tools/flashcards" element={<FlashcardsPage />} />
+          <Route path="/tools/cheatsheet" element={<CheatsheetPage />} />
+          <Route path="/tools/adaptive-quiz" element={<AdaptiveQuizPage />} />
+          <Route path="/tools/audiobook" element={<AudiobookPage />} />
+          <Route path="/tools/video-suggestions" element={<VideoSuggestionsPage />} />
+          <Route path="/tools/voice-assistant" element={<VoiceAssistantPage />} />
+          <Route path="/tools/collab-session" element={<CollabSessionPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="*" element={<NotFound />} />
