@@ -8,50 +8,50 @@
   :root {
     --font-inter: 'Inter', system-ui, -apple-system, sans-serif;
 
-    /* Light Mode */
+    /* Light Mode — improved contrast */
     --background: 40 14% 97%;
-    --background-secondary: 36 13% 93%;
-    --foreground: 0 0% 10%;
+    --background-secondary: 36 13% 91%;
+    --foreground: 0 0% 8%;
     --surface: 0 0% 100%;
 
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 10%;
+    --card-foreground: 0 0% 8%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 10%;
+    --popover-foreground: 0 0% 8%;
 
-    --primary: 36 90% 55%;
-    --primary-foreground: 0 0% 5%;
+    --primary: 32 95% 44%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 36 13% 93%;
-    --secondary-foreground: 0 0% 10%;
+    --secondary: 36 13% 89%;
+    --secondary-foreground: 0 0% 8%;
 
-    --muted: 36 13% 93%;
-    --muted-foreground: 30 3% 40%;
+    --muted: 36 13% 89%;
+    --muted-foreground: 30 5% 35%;
 
-    --accent: 36 90% 55%;
-    --accent-foreground: 0 0% 5%;
+    --accent: 32 95% 44%;
+    --accent-foreground: 0 0% 100%;
 
-    --success: 165 72% 42%;
+    --success: 165 72% 36%;
     --success-foreground: 0 0% 100%;
 
-    --destructive: 8 83% 66%;
+    --destructive: 8 83% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 0% / 0.08;
-    --input: 0 0% 0% / 0.08;
-    --ring: 36 90% 55%;
+    --border: 0 0% 0% / 0.12;
+    --input: 0 0% 0% / 0.12;
+    --ring: 32 95% 44%;
 
     --radius: 0.75rem;
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 0 0% 10%;
-    --sidebar-primary: 36 90% 55%;
-    --sidebar-primary-foreground: 0 0% 5%;
-    --sidebar-accent: 36 13% 93%;
-    --sidebar-accent-foreground: 0 0% 10%;
-    --sidebar-border: 0 0% 0% / 0.08;
-    --sidebar-ring: 36 90% 55%;
+    --sidebar-foreground: 0 0% 8%;
+    --sidebar-primary: 32 95% 44%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 36 13% 89%;
+    --sidebar-accent-foreground: 0 0% 8%;
+    --sidebar-border: 0 0% 0% / 0.12;
+    --sidebar-ring: 32 95% 44%;
   }
 
   .dark {
@@ -107,6 +107,11 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-family: var(--font-inter);
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='8' fill='none' stroke='hsl(36,90%25,55%25)' stroke-width='2'/%3E%3Ccircle cx='10' cy='10' r='3' fill='hsl(36,90%25,55%25)'/%3E%3C/svg%3E") 10 10, auto;
+  }
+
+  a, button, [role="button"], input[type="submit"], .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='none' stroke='hsl(36,90%25,55%25)' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='5' fill='hsl(36,90%25,55%25)'/%3E%3C/svg%3E") 12 12, pointer;
   }
 
   /* Scrollbar styling */
@@ -176,5 +181,24 @@
 
   .glow-accent-lg {
     box-shadow: 0 0 30px hsl(36 90% 55% / 0.4), 0 0 60px hsl(36 90% 55% / 0.15);
+  }
+
+  /* Click ripple effect */
+  .click-ripple {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .click-ripple::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at var(--ripple-x, 50%) var(--ripple-y, 50%), hsl(36 90% 55% / 0.15) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .click-ripple:active::after {
+    opacity: 1;
   }
 }

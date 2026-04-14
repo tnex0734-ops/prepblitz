@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Moon, Sun, Bell, BellOff, Volume2, VolumeX, Monitor, Smartphone, Info } from "lucide-react";
+import { Moon, Sun, Bell, BellOff, Volume2, VolumeX, Info } from "lucide-react";
 import BlitzCard from "@/components/BlitzCard";
 
 interface ToggleRowProps {
@@ -21,10 +21,10 @@ function ToggleRow({ icon, label, description, enabled, onToggle }: ToggleRowPro
           {description && <p className="text-micro text-muted-foreground">{description}</p>}
         </div>
       </div>
-      <div className={`w-10 h-6 rounded-full relative transition-colors duration-200 ${enabled ? "bg-primary" : "bg-secondary"}`}>
+      <div className={`w-12 h-7 rounded-full relative transition-colors duration-200 ${enabled ? "bg-primary" : "bg-secondary border border-border"}`}>
         <motion.div
-          className="w-4 h-4 rounded-full bg-card absolute top-1"
-          animate={{ left: enabled ? 22 : 4 }}
+          className={`w-5 h-5 rounded-full absolute top-1 shadow-sm ${enabled ? "bg-primary-foreground" : "bg-muted-foreground/40"}`}
+          animate={{ left: enabled ? 24 : 4 }}
           transition={{ type: "spring", stiffness: 500, damping: 35 }}
         />
       </div>

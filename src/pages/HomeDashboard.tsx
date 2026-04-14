@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { BookOpen, Clock, HelpCircle, ArrowRight, Plus, Users, X, UserPlus, Search } from "lucide-react";
+import { motion } from "framer-motion";
+import { BookOpen, Clock, HelpCircle, ArrowRight, Plus, Users, X, UserPlus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
 import StreakWidget from "@/components/StreakWidget";
 import XPBadge from "@/components/XPBadge";
 import ModeToggle from "@/components/ModeToggle";
@@ -142,10 +143,10 @@ export default function HomeDashboard() {
         className="grid grid-cols-1 sm:grid-cols-2 gap-4"
       >
         <BlitzCard hoverable={false} className="flex items-center">
-          <StreakWidget streak={12} />
+          <StreakWidget streak={0} />
         </BlitzCard>
         <BlitzCard hoverable={false}>
-          <XPBadge xp={475} />
+          <XPBadge xp={0} />
         </BlitzCard>
       </motion.div>
 
