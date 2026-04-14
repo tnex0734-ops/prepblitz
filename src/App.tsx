@@ -8,6 +8,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import AppLayout from "@/components/AppLayout";
 import HomeDashboard from "@/pages/HomeDashboard";
 import Onboarding from "@/pages/Onboarding";
+import AuthPage from "@/pages/AuthPage";
+import ResetPassword from "@/pages/ResetPassword";
 import LearnPage from "@/pages/LearnPage";
 import QuizPage from "@/pages/QuizPage";
 import ToolsPage from "@/pages/ToolsPage";
@@ -72,12 +74,30 @@ function AnimatedRoutes() {
 
 function AppRoutes() {
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  const location = useLocation();
 
   useEffect(() => {
     setOnboarded(localStorage.getItem("prepblitz_onboarded") === "true");
   }, []);
 
   if (onboarded === null) return null;
+
+  // Auth and reset password are standalone pages
+  if (location.pathname === "/auth") {
+    return (
+      <Routes>
+        <Route path="/auth" element={<AuthPage />} />
+      </Routes>
+    );
+  }
+
+  if (location.pathname === "/reset-password") {
+    return (
+      <Routes>
+        <Route path="/reset-password" element={<ResetPassword />} />
+      </Routes>
+    );
+  }
 
   if (!onboarded) {
     return (

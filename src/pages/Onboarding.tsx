@@ -33,13 +33,12 @@ export default function Onboarding() {
 
   const finish = () => {
     localStorage.setItem("prepblitz_onboarded", "true");
-    navigate("/");
+    navigate("/auth");
   };
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-md">
-        {/* Progress dots */}
         <div className="flex justify-center gap-2 mb-12">
           {[0, 1, 2].map((i) => (
             <motion.div

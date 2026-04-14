@@ -1,6 +1,8 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
 import BlitzButton from "@/components/BlitzButton";
 import { toast } from "sonner";
 
@@ -11,6 +13,7 @@ export default function AuthPage() {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
+  const navigate = useNavigate();
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,6 +30,7 @@ export default function AuthPage() {
       } else if (isLogin) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        navigate("/");
       } else {
         const { error } = await supabase.auth.signUp({
           email,
@@ -47,10 +51,20 @@ export default function AuthPage() {
   };
 
   const handleGoogle = async () => {
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin },
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: window.location.origin,
     });
+
+    if (result.error) {
+      toast.error("Google sign in failed. Please try again.");
+      return;
+    }
+
+    if (result.redirected) {
+      return;
+    }
+
+    navigate("/");
   };
 
   return (
@@ -141,6 +155,10 @@ export default function AuthPage() {
             )}
           </p>
         </div>
+
+        <p className="text-center text-micro text-muted-foreground">
+          <button onClick={() => navigate("/")} className="text-primary hover:underline">Skip for now</button>
+        </p>
       </motion.div>
     </div>
   );
