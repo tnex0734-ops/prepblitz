@@ -199,7 +199,7 @@ export default function SessionPage() {
           <p className="text-small mb-3">{msg.content}</p>
           <div className="space-y-3">
             {(msg.data as FlashcardData[]).map((card, i) => (
-              <FlashCard key={i} question={card.question} answer={card.answer} />
+              <FlashCard key={i} question={card.question} answer={card.answer} compact />
             ))}
           </div>
         </div>
