@@ -112,7 +112,7 @@ export default function HomeDashboard() {
                   placeholder="Add friend by username or email..."
                   className="flex-1 bg-secondary border border-border rounded-lg px-4 py-2.5 text-small text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
                 />
-                <BlitzButton size="sm" onClick={handleAddFriend}>
+                <BlitzButton size="sm" onClick={handleAddFriend} className="shrink-0">
                   <UserPlus size={14} strokeWidth={1.5} /> Add
                 </BlitzButton>
               </div>
@@ -165,8 +165,8 @@ export default function HomeDashboard() {
                 Upload content, enter a topic, or ask anything to begin studying.
               </p>
             </div>
-            <BlitzButton onClick={() => navigate("/session")}>
-              Start Session <ArrowRight size={14} strokeWidth={1.5} className="inline ml-1" />
+            <BlitzButton onClick={() => navigate("/session")} className="shrink-0 w-full sm:w-auto">
+              Start Session <ArrowRight size={14} strokeWidth={1.5} />
             </BlitzButton>
           </div>
         </BlitzCard>
@@ -203,7 +203,7 @@ export default function HomeDashboard() {
             animate={{ opacity: 1, height: "auto" }}
             className="mb-4"
           >
-            <div className="flex gap-3">
+            <div className="flex gap-2">
               <input
                 type="text"
                 value={newSubject}
@@ -211,10 +211,10 @@ export default function HomeDashboard() {
                 onKeyDown={(e) => e.key === "Enter" && handleAddSubject()}
                 placeholder="e.g. Physics, Chemistry, Mathematics..."
                 autoFocus
-                className="flex-1 bg-secondary border border-border rounded-lg px-4 py-2.5 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
+                className="flex-1 min-w-0 bg-secondary border border-border rounded-lg px-4 py-2.5 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
               />
-              <BlitzButton size="sm" onClick={handleAddSubject}>Add</BlitzButton>
-              <BlitzButton size="sm" variant="ghost" onClick={() => { setShowInput(false); setNewSubject(""); }}>Cancel</BlitzButton>
+              <BlitzButton size="sm" onClick={handleAddSubject} className="shrink-0">Add</BlitzButton>
+              <BlitzButton size="sm" variant="ghost" onClick={() => { setShowInput(false); setNewSubject(""); }} className="shrink-0">Cancel</BlitzButton>
             </div>
           </motion.div>
         )}
