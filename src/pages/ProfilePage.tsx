@@ -94,10 +94,10 @@ export default function ProfilePage() {
         transition={{ delay: 0.15 }}
         className="grid grid-cols-2 gap-3"
       >
-        <StatCard icon={<BookOpen size={20} strokeWidth={1.5} />} label="Sessions" value={0} />
-        <StatCard icon={<Trophy size={20} strokeWidth={1.5} />} label="Questions" value={0} />
-        <StatCard icon={<Clock size={20} strokeWidth={1.5} />} label="Hours studied" value={0} suffix="h" />
-        <StatCard icon={<Flame size={20} strokeWidth={1.5} />} label="Best streak" value={0} />
+        <StatCard label="SESSIONS" value={0} />
+        <StatCard label="QUESTIONS" value={0} />
+        <StatCard label="HOURS" value={0} suffix="h" />
+        <StatCard label="BEST STREAK" value={0} />
       </motion.div>
     </div>
   );

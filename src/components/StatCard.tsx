@@ -1,14 +1,13 @@
-import { motion, animate, useMotionValue, useTransform } from "framer-motion";
-import { useEffect, useState, type ReactNode } from "react";
+import { animate, useMotionValue, useTransform } from "framer-motion";
+import { useEffect, useState } from "react";
 
 interface StatCardProps {
-  icon: ReactNode;
   label: string;
   value: number;
   suffix?: string;
 }
 
-const StatCard = ({ icon, label, value, suffix = "" }: StatCardProps) => {
+const StatCard = ({ label, value, suffix = "" }: StatCardProps) => {
   const mv = useMotionValue(0);
   const rounded = useTransform(mv, (v) => Math.round(v));
   const [display, setDisplay] = useState(0);
@@ -20,22 +19,15 @@ const StatCard = ({ icon, label, value, suffix = "" }: StatCardProps) => {
   }, [value, mv, rounded]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className="bg-card border border-border rounded-xl p-4 flex items-center gap-3"
-    >
-      <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10 text-primary shrink-0">
-        {icon}
-      </div>
-      <div>
-        <p className="text-heading font-bold text-foreground tabular-nums">
+    <div className="bg-card border border-border rounded-lg p-5 relative overflow-hidden">
+      <span className="ghost-text -right-2 -top-4 text-foreground">{label.charAt(0)}</span>
+      <div className="relative">
+        <p className="text-stat text-foreground tabular-nums">
           {display}{suffix}
         </p>
-        <p className="text-micro text-muted-foreground">{label}</p>
+        <p className="text-micro text-muted-foreground mt-2">{label}</p>
       </div>
-    </motion.div>
+    </div>
   );
 };
 
