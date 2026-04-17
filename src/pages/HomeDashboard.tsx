@@ -193,17 +193,6 @@ export default function HomeDashboard() {
               </div>
             )}
           </div>
-        </div>
-
-        {/* RIGHT COLUMN */}
-        <div className="lg:col-span-2 space-y-4">
-          {/* Stat Cards */}
-          <StatCard label="SESSIONS" value={stats.sessions} />
-          <StatCard label="MINUTES" value={stats.minutes} suffix="m" />
-          <StatCard label="QUESTIONS" value={stats.questions} />
-
-          {/* Heatmap */}
-          <ActivityHeatmap />
 
           {/* Rank */}
           <div className="bg-card border border-border rounded-lg p-5 relative overflow-hidden">
@@ -215,6 +204,17 @@ export default function HomeDashboard() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* RIGHT COLUMN */}
+        <div className="lg:col-span-2 space-y-4">
+          {/* Stat Cards */}
+          <StatCard label="SESSIONS" value={stats.sessions} />
+          <StatCard label="MINUTES" value={stats.minutes} suffix="m" />
+          <StatCard label="QUESTIONS" value={stats.questions} />
+
+          {/* Heatmap */}
+          <ActivityHeatmap />
         </div>
       </div>
     </div>
