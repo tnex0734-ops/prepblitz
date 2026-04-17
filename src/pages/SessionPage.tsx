@@ -127,11 +127,11 @@ export default function SessionPage() {
 
   const handleStepByStep = async () => {
     if (!currentTopic || isLoading) return;
-    const content = `Explain step-by-step: ${currentTopic}`;
-    const userMsg: Message = { id: Date.now().toString(), role: "user", content };
+    const content = `Explain step-by-step: ${currentTopic}. Format the response as a numbered vertical timeline. Each step must start with "### Step N: <Title>" on its own line, followed by 1-3 short sentences. Leave a blank line between steps.`;
+    const userMsg: Message = { id: Date.now().toString(), role: "user", content: `Explain step-by-step: ${currentTopic}` };
     setMessages(prev => [...prev, userMsg]);
 
-    const allMsgs = [...messages, userMsg].map(m => ({ role: m.role, content: m.content }));
+    const allMsgs = [...messages, { role: "user", content }].map(m => ({ role: m.role, content: m.content }));
     await streamChat(allMsgs, "openai/gpt-5");
   };
 
@@ -220,7 +220,7 @@ export default function SessionPage() {
     if (msg.type === "cheatsheet" || msg.type === "summary") {
       return (
         <div>
-          <div className="prose prose-sm prose-invert max-w-none">
+          <div className="chat-prose">
             <ReactMarkdown>{msg.content}</ReactMarkdown>
           </div>
           <div className="flex gap-2 mt-3">
@@ -236,29 +236,29 @@ export default function SessionPage() {
     }
 
     return (
-      <div className="prose prose-sm prose-invert max-w-none">
+      <div className="chat-prose">
         <ReactMarkdown>{msg.content}</ReactMarkdown>
       </div>
     );
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] md:h-screen max-w-4xl mx-auto">
+    <div className="flex flex-col h-[calc(100vh-64px)] md:h-screen max-w-3xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 md:px-8 py-3 border-b border-border">
+      <div className="flex items-center justify-between px-4 md:px-6 py-3 border-b border-border">
         <div className="flex items-center gap-3">
           <button onClick={() => navigate(-1)} className="text-muted-foreground hover:text-foreground transition-colors" aria-label="Go back">
             <ArrowLeft size={20} strokeWidth={1.5} />
           </button>
           <div>
-            <h1 className="text-body font-semibold text-foreground">{currentTopic || "Study Session"}</h1>
+            <h1 className="text-body font-semibold text-foreground font-display tracking-tight">{currentTopic || "Study Session"}</h1>
           </div>
         </div>
         <SessionTimer onTimeUpdate={setSessionSeconds} />
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 md:px-8 py-6 space-y-4">
+      <div className="flex-1 overflow-y-auto px-4 md:px-6 py-6 space-y-5">
         <AnimatePresence initial={false}>
           {messages.map((msg) => (
             <motion.div
@@ -267,11 +267,7 @@ export default function SessionPage() {
               animate={{ opacity: 1, y: 0 }}
               className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
             >
-              <div className={`max-w-[85%] md:max-w-[75%] rounded-lg px-4 py-3 ${
-                msg.role === "user"
-                  ? "bg-primary text-primary-foreground"
-                  : "border border-border text-foreground"
-              }`}>
+              <div className={`${msg.role === "user" ? "max-w-[85%] rounded-lg px-4 py-3 bg-primary text-primary-foreground" : "w-full text-foreground"}`}>
                 {renderMessage(msg)}
               </div>
             </motion.div>
