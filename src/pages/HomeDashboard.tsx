@@ -152,46 +152,52 @@ export default function HomeDashboard() {
           </div>
 
           {/* Subjects */}
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-subheading text-foreground font-black tracking-tighter font-display">Your Subjects</h2>
-              <BlitzButton size="sm" variant="secondary" onClick={() => setShowInput(true)}>
-                <Plus size={14} strokeWidth={1.5} /> Add Subject
-              </BlitzButton>
-            </div>
-
-            {showInput && (
-              <div className="flex gap-2 mb-4">
-                <input type="text" value={newSubject} onChange={(e) => setNewSubject(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleAddSubject()} placeholder="e.g. Physics, Chemistry..." autoFocus className="flex-1 min-w-0 bg-card border border-border rounded-lg px-4 py-2.5 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring transition-all" />
-                <BlitzButton size="sm" onClick={handleAddSubject} className="shrink-0">Add</BlitzButton>
-                <BlitzButton size="sm" variant="ghost" onClick={() => { setShowInput(false); setNewSubject(""); }} className="shrink-0">Cancel</BlitzButton>
-              </div>
-            )}
-
-            {subjects.length === 0 && !showInput ? (
-              <div className="border border-border border-dashed rounded-lg p-8 text-center">
-                <p className="text-small text-muted-foreground mb-3">No subjects yet.</p>
-                <BlitzButton size="sm" onClick={() => setShowInput(true)}>
-                  <Plus size={14} strokeWidth={1.5} /> Add Your First Subject
+          <div className="relative bg-card border border-border rounded-lg p-6 overflow-hidden">
+            <span className="ghost-text right-4 bottom-0 text-foreground">SUBJECTS</span>
+            <div className="relative z-10">
+              <div className="flex items-center justify-between mb-5 gap-3">
+                <div>
+                  <h2 className="text-heading text-foreground tracking-tighter font-display font-black">Your Subjects</h2>
+                  <p className="text-small text-muted-foreground mt-1">Track progress across topics you're learning.</p>
+                </div>
+                <BlitzButton onClick={() => setShowInput(true)} className="shrink-0">
+                  <Plus size={16} strokeWidth={1.5} /> Add Subject
                 </BlitzButton>
               </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                {subjects.map((sub) => (
-                  <div
-                    key={sub.id}
-                    onClick={() => navigate("/session")}
-                    className="bg-card border border-border rounded-lg p-4 cursor-pointer hover:border-primary/30 transition-colors"
-                  >
-                    <p className="text-body font-semibold text-foreground mb-1">{sub.name}</p>
-                    <div className="h-1 bg-secondary rounded-full overflow-hidden mt-3">
-                      <div className="h-full bg-primary rounded-full w-0" />
+
+              {showInput && (
+                <div className="flex gap-2 mb-4">
+                  <input type="text" value={newSubject} onChange={(e) => setNewSubject(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleAddSubject()} placeholder="e.g. Physics, Chemistry..." autoFocus className="flex-1 min-w-0 bg-secondary border border-border rounded-lg px-4 py-2.5 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring transition-all" />
+                  <BlitzButton size="sm" onClick={handleAddSubject} className="shrink-0">Add</BlitzButton>
+                  <BlitzButton size="sm" variant="ghost" onClick={() => { setShowInput(false); setNewSubject(""); }} className="shrink-0">Cancel</BlitzButton>
+                </div>
+              )}
+
+              {subjects.length === 0 && !showInput ? (
+                <div className="border border-border border-dashed rounded-lg p-8 text-center">
+                  <p className="text-small text-muted-foreground mb-3">No subjects yet.</p>
+                  <BlitzButton size="sm" onClick={() => setShowInput(true)}>
+                    <Plus size={14} strokeWidth={1.5} /> Add Your First Subject
+                  </BlitzButton>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  {subjects.map((sub) => (
+                    <div
+                      key={sub.id}
+                      onClick={() => navigate("/session")}
+                      className="bg-secondary border border-border rounded-lg p-4 cursor-pointer hover:border-primary/30 transition-colors"
+                    >
+                      <p className="text-body font-semibold text-foreground mb-1">{sub.name}</p>
+                      <div className="h-1 bg-background rounded-full overflow-hidden mt-3">
+                        <div className="h-full bg-primary rounded-full w-0" />
+                      </div>
+                      <p className="text-micro text-muted-foreground mt-2">0% complete</p>
                     </div>
-                    <p className="text-micro text-muted-foreground mt-2">0% complete</p>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Rank */}
