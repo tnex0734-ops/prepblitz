@@ -161,7 +161,7 @@ export default function HomeDashboard() {
               loading="lazy"
               width={768}
               height={768}
-              className="pointer-events-none select-none absolute -right-12 -bottom-16 w-72 h-72 opacity-[0.08] blur-[0.5px] mix-blend-screen [filter:drop-shadow(0_0_24px_hsl(var(--primary)/0.6))]"
+              className="pointer-events-none select-none absolute -right-8 -bottom-10 w-64 h-64 opacity-40 mix-blend-screen [filter:drop-shadow(0_0_30px_hsl(var(--primary)/0.8))_drop-shadow(0_0_60px_hsl(var(--primary)/0.5))]"
             />
             <div className="relative z-10">
               <div className="flex items-center justify-between mb-5 gap-3">
