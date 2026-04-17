@@ -84,8 +84,8 @@ export default function HomeDashboard() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-display-m text-foreground tracking-tighter">
-            {getGreeting()}, <span className="text-primary">{userName}</span>
+          <h1 className="text-display-m text-foreground tracking-tighter font-display font-black">
+            {getGreeting()}, <span className="text-primary italic">{userName}</span>
           </h1>
           <p className="text-small text-muted-foreground mt-1">Ready to Blitz?</p>
         </div>
@@ -143,7 +143,7 @@ export default function HomeDashboard() {
           <div className="relative bg-card border border-border rounded-lg p-6 overflow-hidden">
             <span className="ghost-text right-4 bottom-0 text-foreground">GO</span>
             <div className="relative z-10">
-              <h2 className="text-heading text-foreground tracking-tighter mb-1">Start a New Session</h2>
+              <h2 className="text-heading text-foreground tracking-tighter mb-1 font-display font-black">Start a New Session</h2>
               <p className="text-small text-muted-foreground mb-5">Upload content, enter a topic, or ask anything.</p>
               <BlitzButton onClick={() => navigate("/session")} className="animate-pulse-cta">
                 Start Session <ArrowRight size={16} strokeWidth={1.5} />
@@ -154,7 +154,7 @@ export default function HomeDashboard() {
           {/* Subjects */}
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-subheading text-foreground font-semibold tracking-tight">Your Subjects</h2>
+              <h2 className="text-subheading text-foreground font-black tracking-tighter font-display">Your Subjects</h2>
               <BlitzButton size="sm" variant="secondary" onClick={() => setShowInput(true)}>
                 <Plus size={14} strokeWidth={1.5} /> Add Subject
               </BlitzButton>

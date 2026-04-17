@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -108,6 +108,15 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-family: var(--font-inter);
+    background-image:
+      linear-gradient(to right, hsl(var(--foreground) / 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--foreground) / 0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Outfit', var(--font-inter);
   }
 
   ::-webkit-scrollbar {
@@ -199,5 +208,57 @@
 
   .font-mono {
     font-family: var(--font-mono);
+  }
+
+  .font-display {
+    font-family: 'Outfit', var(--font-inter);
+  }
+
+  /* Chat readability — Inter, generous leading, crimson italic h3, hover brighten */
+  .chat-prose {
+    font-family: var(--font-inter);
+    font-size: 15px;
+    line-height: 1.7;
+    color: hsl(var(--foreground) / 0.85);
+    transition: color 0.2s ease;
+  }
+  .chat-prose:hover { color: hsl(var(--foreground)); }
+  .chat-prose > * + * { margin-top: 0.9rem; }
+  .chat-prose p { margin: 0.6rem 0; }
+  .chat-prose h1, .chat-prose h2, .chat-prose h3, .chat-prose h4 {
+    font-family: 'Outfit', var(--font-inter);
+    color: hsl(var(--primary));
+    font-style: italic;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-top: 1.4rem;
+    margin-bottom: 0.5rem;
+  }
+  .chat-prose h1 { font-size: 1.5rem; }
+  .chat-prose h2 { font-size: 1.25rem; }
+  .chat-prose h3 { font-size: 1.1rem; }
+  .chat-prose ul, .chat-prose ol { padding-left: 1.25rem; }
+  .chat-prose ul > li, .chat-prose ol > li { margin: 0.6rem 0; }
+  .chat-prose ul > li::marker { color: hsl(var(--primary)); }
+  .chat-prose strong { color: hsl(var(--foreground)); font-weight: 600; }
+  .chat-prose code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    background: hsl(var(--secondary));
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+  }
+  .chat-prose pre {
+    background: hsl(var(--secondary));
+    padding: 1rem;
+    border-radius: 0.5rem;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+  }
+  .chat-prose blockquote {
+    border-left: 2px solid hsl(var(--primary));
+    padding-left: 1rem;
+    color: hsl(var(--muted-foreground));
+    font-style: italic;
   }
 }
