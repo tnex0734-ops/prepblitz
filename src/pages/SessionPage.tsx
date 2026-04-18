@@ -1,361 +1,371 @@
-import { useState, useRef, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Send, Mic, Youtube, ArrowLeft, Sparkles, Paperclip, StopCircle, Download, Save, ChevronDown, ExternalLink, Zap, Brain } from "lucide-react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
+import { ArrowLeft, Copy, Check, X } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
-import BlitzButton from "@/components/BlitzButton";
-import FlashCard from "@/components/FlashCard";
 import SessionTimer from "@/components/SessionTimer";
-
-interface Message {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  type?: "text" | "flashcards" | "quiz" | "video-suggestion" | "summary" | "cheatsheet";
-  data?: any;
-}
-
-interface FlashcardData { question: string; answer: string; }
-interface VideoData { title: string; channel: string; views: string; duration: string; }
+import PreviousChatsPanel from "@/components/session/PreviousChatsPanel";
+import DocumentViewer, { DocTab } from "@/components/session/DocumentViewer";
+import ChatPanel, { ChatMessage } from "@/components/session/ChatPanel";
+import { toast } from "@/hooks/use-toast";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
+const WELCOME: ChatMessage = {
+  id: "welcome",
+  role: "assistant",
+  content: "Hey! Upload a document or ask me anything. I can summarize, build flashcards, quiz you, or compare topics.",
+};
+
+function detectType(name: string): DocTab["type"] {
+  const ext = name.split(".").pop()?.toLowerCase() || "";
+  if (ext === "pdf") return "pdf";
+  if (ext === "docx") return "docx";
+  if (["png", "jpg", "jpeg", "gif", "webp"].includes(ext)) return "image";
+  return "text";
+}
+
 export default function SessionPage() {
   const navigate = useNavigate();
-  const [messages, setMessages] = useState<Message[]>([
-    { id: "welcome", role: "assistant", content: "Hey! Upload a document, type a topic, or ask me anything. I can generate summaries, flashcards, quizzes, and more." },
-  ]);
-  const [input, setInput] = useState("");
-  const [isListening, setIsListening] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [isLoading, setIsLoading] = useState(false);
-  const [currentTopic, setCurrentTopic] = useState("");
-  const [showMoreVideos, setShowMoreVideos] = useState(false);
   const [mode, setMode] = useState<"fast" | "deep">("fast");
-  const [sessionSeconds, setSessionSeconds] = useState(0);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [topic, setTopic] = useState("");
+  const [, setSessionSeconds] = useState(0);
 
+  // Doc viewer
+  const [tabs, setTabs] = useState<DocTab[]>([]);
+  const [activeTabId, setActiveTabId] = useState<string | null>(null);
+
+  // Previous chats
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const [activeChatId, setActiveChatId] = useState<string | null>(null);
+
+  // Share modal
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+
+  const persistTimeout = useRef<number | null>(null);
+
+  // Persist chat to previous_chats (debounced)
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    if (messages.length <= 1) return;
+    if (persistTimeout.current) window.clearTimeout(persistTimeout.current);
+    persistTimeout.current = window.setTimeout(async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const firstUser = messages.find(m => m.role === "user");
+      const lastAi = [...messages].reverse().find(m => m.role === "assistant" && m.id !== "welcome");
+      const title = (firstUser?.content || "New chat").slice(0, 60);
+      const preview = (lastAi?.content || "").replace(/[#*`>]/g, "").slice(0, 100);
+      const payload = {
+        user_id: user.id,
+        title,
+        preview,
+        messages: messages as any,
+      };
+      if (activeChatId) {
+        await supabase.from("previous_chats").update(payload).eq("id", activeChatId);
+      } else {
+        const { data } = await supabase.from("previous_chats").insert(payload).select("id").single();
+        if (data?.id) setActiveChatId(data.id);
+      }
+    }, 1200);
+    return () => { if (persistTimeout.current) window.clearTimeout(persistTimeout.current); };
+  }, [messages, activeChatId]);
 
-  const streamChat = useCallback(async (allMessages: { role: string; content: string }[], model?: string) => {
+  const streamChat = useCallback(async (allMessages: { role: string; content: string }[], modelOverride?: string) => {
     setIsLoading(true);
-    let assistantSoFar = "";
+    let soFar = "";
 
     const upsert = (chunk: string) => {
-      assistantSoFar += chunk;
+      soFar += chunk;
       setMessages(prev => {
         const last = prev[prev.length - 1];
         if (last?.role === "assistant" && last.id === "streaming") {
-          return prev.map((m, i) => i === prev.length - 1 ? { ...m, content: assistantSoFar } : m);
+          return prev.map((m, i) => i === prev.length - 1 ? { ...m, content: soFar } : m);
         }
-        return [...prev, { id: "streaming", role: "assistant", content: assistantSoFar }];
+        return [...prev, { id: "streaming", role: "assistant", content: soFar }];
       });
     };
 
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const resp = await fetch(CHAT_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          Authorization: `Bearer ${session?.access_token || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
-        body: JSON.stringify({ messages: allMessages, mode, model }),
+        body: JSON.stringify({ messages: allMessages, mode, model: modelOverride }),
       });
-
       if (!resp.ok || !resp.body) {
-        const errText = await resp.text();
-        upsert("Sorry, I couldn't process that request. Please try again.");
+        upsert("Sorry, I couldn't process that. Please try again.");
         setIsLoading(false);
         return;
       }
-
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
-      let textBuffer = "";
-
+      let buf = "";
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        textBuffer += decoder.decode(value, { stream: true });
-
-        let newlineIndex: number;
-        while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
-          let line = textBuffer.slice(0, newlineIndex);
-          textBuffer = textBuffer.slice(newlineIndex + 1);
+        buf += decoder.decode(value, { stream: true });
+        let nl: number;
+        while ((nl = buf.indexOf("\n")) !== -1) {
+          let line = buf.slice(0, nl);
+          buf = buf.slice(nl + 1);
           if (line.endsWith("\r")) line = line.slice(0, -1);
-          if (line.startsWith(":") || line.trim() === "") continue;
           if (!line.startsWith("data: ")) continue;
-          const jsonStr = line.slice(6).trim();
-          if (jsonStr === "[DONE]") break;
+          const j = line.slice(6).trim();
+          if (j === "[DONE]") break;
           try {
-            const parsed = JSON.parse(jsonStr);
-            const content = parsed.choices?.[0]?.delta?.content;
-            if (content) upsert(content);
+            const p = JSON.parse(j);
+            const c = p.choices?.[0]?.delta?.content;
+            if (c) upsert(c);
           } catch {
-            textBuffer = line + "\n" + textBuffer;
+            buf = line + "\n" + buf;
             break;
           }
         }
       }
-
-      // Finalize
       setMessages(prev => prev.map(m => m.id === "streaming" ? { ...m, id: Date.now().toString() } : m));
-    } catch (e) {
+    } catch {
       upsert("An error occurred. Please try again.");
     }
     setIsLoading(false);
   }, [mode]);
 
-  const handleSend = async () => {
-    const trimmed = input.trim();
-    if (!trimmed || isLoading) return;
+  const buildContextPrefix = () => {
+    const docCtx = tabs
+      .filter(t => t.content && t.content.length > 0)
+      .map(t => `--- Document: ${t.name} ---\n${t.content!.slice(0, 4000)}`)
+      .join("\n\n");
+    return docCtx ? `Context from uploaded documents:\n${docCtx}\n\n---\n\n` : "";
+  };
 
-    const userMsg: Message = { id: Date.now().toString(), role: "user", content: trimmed };
+  const handleSend = async (text: string) => {
+    if (!topic) setTopic(text.slice(0, 40));
+    const userMsg: ChatMessage = { id: Date.now().toString(), role: "user", content: text };
     setMessages(prev => [...prev, userMsg]);
-    setInput("");
-    if (!currentTopic) setCurrentTopic(trimmed);
-
-    const allMsgs = [...messages, userMsg]
-      .filter(m => m.role === "user" || m.role === "assistant")
+    const ctx = buildContextPrefix();
+    const all = [...messages, userMsg]
+      .filter(m => m.id !== "welcome")
       .map(m => ({ role: m.role, content: m.content }));
-
-    await streamChat(allMsgs);
+    if (ctx && all.length > 0) {
+      all[all.length - 1] = { role: "user", content: ctx + text };
+    }
+    await streamChat(all);
   };
 
-  const handleStepByStep = async () => {
-    if (!currentTopic || isLoading) return;
-    const content = `Explain step-by-step: ${currentTopic}. Format the response as a numbered vertical timeline. Each step must start with "### Step N: <Title>" on its own line, followed by 1-3 short sentences. Leave a blank line between steps.`;
-    const userMsg: Message = { id: Date.now().toString(), role: "user", content: `Explain step-by-step: ${currentTopic}` };
-    setMessages(prev => [...prev, userMsg]);
-
-    const allMsgs = [...messages, { role: "user", content }].map(m => ({ role: m.role, content: m.content }));
-    await streamChat(allMsgs, "openai/gpt-5");
+  const handleFollowUp = async (kind: "detail" | "simplify") => {
+    const lastUser = [...messages].reverse().find(m => m.role === "user");
+    if (!lastUser) return;
+    const prompt = kind === "detail"
+      ? `Explain in much more detail with examples: ${lastUser.content}`
+      : `Simplify your previous answer like I'm 12 years old. Use plain words and short sentences.`;
+    await handleSend(prompt);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const userMsg: Message = { id: Date.now().toString(), role: "user", content: `📎 Uploaded: ${file.name}` };
-    setMessages(prev => [...prev, userMsg]);
-    setCurrentTopic(file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " "));
-
-    // Upload to storage and ingest
+  // Upload + extract
+  const handleUpload = async (files: FileList) => {
     const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      const path = `${user.id}/${Date.now()}_${file.name}`;
-      await supabase.storage.from("uploads").upload(path, file);
+    if (!user) {
+      toast({ title: "Please sign in to upload", variant: "destructive" });
+      return;
+    }
 
-      // Call ingest function
+    for (const file of Array.from(files).slice(0, 8)) {
+      const id = `${Date.now()}-${file.name}`;
+      const type = detectType(file.name);
+      const localUrl = URL.createObjectURL(file);
+
+      // Add tab in loading state
+      setTabs(prev => [...prev, { id, name: file.name, type, url: localUrl, loading: true }]);
+      setActiveTabId(id);
+
       try {
-        await supabase.functions.invoke("ingest", {
-          body: { filePath: path, fileName: file.name },
-        });
-      } catch (err) {
-        console.error("Ingest error:", err);
+        const path = `${user.id}/${Date.now()}_${file.name}`;
+        const { error: upErr } = await supabase.storage.from("uploads").upload(path, file);
+        if (upErr) throw upErr;
+        const { data: pub } = supabase.storage.from("uploads").createSignedUrl
+          ? await supabase.storage.from("uploads").createSignedUrl(path, 60 * 60)
+          : { data: { signedUrl: localUrl } } as any;
+        const fileUrl = pub?.signedUrl || localUrl;
+
+        // Insert upload row
+        const { data: uploadRow } = await supabase.from("uploads").insert({
+          user_id: user.id,
+          file_name: file.name,
+          file_type: type,
+          file_url: fileUrl,
+        }).select("id").single();
+
+        // Extract text
+        let extracted = "";
+        if (type === "text") {
+          extracted = await file.text();
+        } else if (type === "docx") {
+          try {
+            const mammoth = await import("mammoth");
+            const buf = await file.arrayBuffer();
+            const r = await mammoth.extractRawText({ arrayBuffer: buf });
+            extracted = r.value;
+          } catch (e) { console.error("docx parse", e); }
+        } else if (type === "pdf" || type === "image") {
+          // Use ingest function (Gemini Vision)
+          try {
+            const { data } = await supabase.functions.invoke("ingest", {
+              body: { filePath: path, fileName: file.name },
+            });
+            // Ingest stores chunks; fetch the latest combined text via document_chunks
+            const { data: chunks } = await supabase
+              .from("document_chunks")
+              .select("content")
+              .eq("user_id", user.id)
+              .order("created_at", { ascending: false })
+              .limit(20);
+            extracted = (chunks || []).map((c: any) => c.content).join("\n\n").slice(0, 8000);
+          } catch (e) { console.error("ingest", e); }
+        }
+
+        if (uploadRow?.id && extracted) {
+          await supabase.from("uploads").update({ extracted_text: extracted }).eq("id", uploadRow.id);
+        }
+
+        setTabs(prev => prev.map(t => t.id === id ? { ...t, url: fileUrl, content: extracted, loading: false } : t));
+      } catch (e: any) {
+        console.error("upload error", e);
+        toast({ title: "Upload failed", description: e.message, variant: "destructive" });
+        setTabs(prev => prev.map(t => t.id === id ? { ...t, loading: false } : t));
       }
     }
-
-    setMessages(prev => [...prev, {
-      id: (Date.now() + 1).toString(),
-      role: "assistant",
-      content: `I've received "${file.name}" and I'm processing it. What would you like me to do?\n\n• Generate a **Summary**\n• Create **Flashcards**\n• Build a **Quiz**\n• Make a **Cheatsheet**\n• Find related **Videos**`,
-    }]);
   };
 
-  const toggleVoice = () => {
-    if (isListening) {
-      setIsListening(false);
-    } else {
-      setIsListening(true);
-      setTimeout(() => {
-        setInput(`Explain the key concepts of ${currentTopic || "this topic"}`);
-        setIsListening(false);
-      }, 2000);
+  const handleCloseTab = (id: string) => {
+    setTabs(prev => {
+      const filtered = prev.filter(t => t.id !== id);
+      if (activeTabId === id) setActiveTabId(filtered[0]?.id || null);
+      return filtered;
+    });
+  };
+
+  const handleSelectChat = async (id: string) => {
+    const { data } = await supabase.from("previous_chats").select("messages").eq("id", id).single();
+    if (data?.messages) {
+      setMessages(data.messages as any);
+      setActiveChatId(id);
     }
   };
 
-  const renderMessage = (msg: Message) => {
-    if (msg.type === "flashcards" && msg.data) {
-      return (
-        <div className="space-y-3">
-          <p className="text-small mb-3">{msg.content}</p>
-          {(msg.data as FlashcardData[]).map((card, i) => (
-            <FlashCard key={i} question={card.question} answer={card.answer} compact />
-          ))}
-        </div>
-      );
-    }
+  const handleNewChat = () => {
+    setMessages([WELCOME]);
+    setActiveChatId(null);
+    setTopic("");
+    setTabs([]);
+    setActiveTabId(null);
+  };
 
-    if (msg.type === "video-suggestion" && msg.data) {
-      const videos = msg.data as VideoData[];
-      const visible = showMoreVideos ? videos : videos.slice(0, 3);
-      return (
-        <div className="space-y-3">
-          <p className="text-small mb-2">{msg.content}</p>
-          {visible.map((v, i) => (
-            <div key={i} className="flex gap-3 p-3 border border-border rounded-lg hover:border-primary/30 transition-colors cursor-pointer">
-              <div className="w-20 h-14 rounded bg-secondary flex items-center justify-center shrink-0">
-                <Youtube size={20} strokeWidth={1.5} className="text-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-small font-semibold text-foreground truncate">{v.title}</p>
-                <p className="text-[11px] text-muted-foreground">{v.channel} · {v.views}</p>
-                <p className="text-[11px] text-muted-foreground">{v.duration}</p>
-              </div>
-              <ExternalLink size={14} strokeWidth={1.5} className="text-muted-foreground shrink-0 mt-1" />
-            </div>
-          ))}
-          {videos.length > 3 && !showMoreVideos && (
-            <button onClick={() => setShowMoreVideos(true)} className="flex items-center gap-1 text-small text-primary hover:underline">
-              <ChevronDown size={14} strokeWidth={1.5} /> Show {videos.length - 3} more
-            </button>
-          )}
-        </div>
-      );
-    }
-
-    if (msg.type === "cheatsheet" || msg.type === "summary") {
-      return (
-        <div>
-          <div className="chat-prose">
-            <ReactMarkdown>{msg.content}</ReactMarkdown>
-          </div>
-          <div className="flex gap-2 mt-3">
-            <button className="flex items-center gap-1 px-3 py-1.5 rounded border border-border text-small text-foreground hover:border-primary/30 transition-colors">
-              <Download size={14} strokeWidth={1.5} /> Download
-            </button>
-            <button className="flex items-center gap-1 px-3 py-1.5 rounded border border-border text-small text-foreground hover:border-primary/30 transition-colors">
-              <Save size={14} strokeWidth={1.5} /> Save
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="chat-prose">
-        <ReactMarkdown>{msg.content}</ReactMarkdown>
-      </div>
-    );
+  const handleShare = () => setShareOpen(true);
+  const shareLink = `${window.location.origin}/session?chat=${activeChatId || ""}`;
+  const copyShare = async () => {
+    await navigator.clipboard.writeText(shareLink);
+    setShareCopied(true);
+    setTimeout(() => setShareCopied(false), 1800);
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] md:h-screen max-w-3xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 md:px-6 py-3 border-b border-border">
-        <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="text-muted-foreground hover:text-foreground transition-colors" aria-label="Go back">
-            <ArrowLeft size={20} strokeWidth={1.5} />
-          </button>
-          <div>
-            <h1 className="text-body font-semibold text-foreground font-display tracking-tight">{currentTopic || "Study Session"}</h1>
+    <div className="flex h-screen w-full overflow-hidden bg-background">
+      <PreviousChatsPanel
+        collapsed={panelCollapsed}
+        onToggle={() => setPanelCollapsed(p => !p)}
+        activeChatId={activeChatId}
+        onSelectChat={handleSelectChat}
+        onNewChat={handleNewChat}
+      />
+
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Header */}
+        <header className="h-14 flex items-center justify-between px-4 border-b border-border shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => navigate("/")}
+              className="text-muted-foreground hover:text-foreground transition-colors"
+              aria-label="Back"
+            >
+              <ArrowLeft size={18} strokeWidth={1.5} />
+            </button>
+            <h1 className="font-display font-semibold text-body text-foreground truncate">
+              {topic || "Study Session"}
+            </h1>
+          </div>
+          <SessionTimer onTimeUpdate={setSessionSeconds} />
+        </header>
+
+        {/* 2-column body: Document viewer | Chat */}
+        <div className="flex-1 flex min-h-0">
+          <div className="flex-1 min-w-0 border-r border-border hidden md:flex md:flex-col">
+            <DocumentViewer
+              tabs={tabs}
+              activeTabId={activeTabId}
+              onSelectTab={setActiveTabId}
+              onCloseTab={handleCloseTab}
+              onUpload={handleUpload}
+            />
+          </div>
+          <div className="flex-1 min-w-0 flex flex-col" style={{ flexBasis: "50%" }}>
+            <ChatPanel
+              messages={messages}
+              isLoading={isLoading}
+              mode={mode}
+              onModeChange={setMode}
+              onSend={handleSend}
+              onAttach={handleUpload}
+              onShare={handleShare}
+              onFollowUp={handleFollowUp}
+            />
           </div>
         </div>
-        <SessionTimer onTimeUpdate={setSessionSeconds} />
       </div>
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 md:px-6 py-6 space-y-5">
-        <AnimatePresence initial={false}>
-          {messages.map((msg) => (
+      {/* Share modal */}
+      <AnimatePresence>
+        {shareOpen && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+            onClick={() => setShareOpen(false)}
+          >
             <motion.div
-              key={msg.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-card border border-border rounded-2xl p-6 max-w-md w-full"
+              onClick={(e) => e.stopPropagation()}
             >
-              <div className={`${msg.role === "user" ? "max-w-[85%] rounded-lg px-4 py-3 bg-primary text-primary-foreground" : "w-full text-foreground"}`}>
-                {renderMessage(msg)}
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-display font-semibold text-foreground">Share session</h3>
+                <button onClick={() => setShareOpen(false)} className="text-muted-foreground hover:text-foreground">
+                  <X size={18} strokeWidth={1.5} />
+                </button>
+              </div>
+              <p className="text-small text-muted-foreground mb-3">Anyone with this link can view your session.</p>
+              <div className="flex gap-2">
+                <input
+                  readOnly
+                  value={shareLink}
+                  className="flex-1 px-3 py-2 rounded-lg bg-secondary text-small text-foreground outline-none"
+                />
+                <button
+                  onClick={copyShare}
+                  className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-small font-medium flex items-center gap-1.5 hover:bg-primary/90 transition-colors"
+                >
+                  {shareCopied ? <Check size={14} strokeWidth={1.5} /> : <Copy size={14} strokeWidth={1.5} />}
+                  {shareCopied ? "Copied" : "Copy"}
+                </button>
               </div>
             </motion.div>
-          ))}
-        </AnimatePresence>
-        {isLoading && (
-          <div className="flex justify-start">
-            <div className="border border-border rounded-lg px-4 py-3">
-              <div className="flex gap-1">
-                <div className="w-2 h-2 rounded-full bg-primary/60 animate-pulse" />
-                <div className="w-2 h-2 rounded-full bg-primary/40 animate-pulse" style={{ animationDelay: "0.2s" }} />
-                <div className="w-2 h-2 rounded-full bg-primary/20 animate-pulse" style={{ animationDelay: "0.4s" }} />
-              </div>
-            </div>
-          </div>
+          </motion.div>
         )}
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Quick Actions */}
-      <div className="px-4 md:px-8 pb-2">
-        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-          <button onClick={handleStepByStep} disabled={isLoading}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-primary/40 text-small text-primary hover:bg-primary/10 transition-colors whitespace-nowrap disabled:opacity-50">
-            <Brain size={14} strokeWidth={1.5} /> Step-by-Step
-          </button>
-          <button onClick={() => !isLoading && setInput("Generate flashcards for " + (currentTopic || "this topic"))}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-border text-small text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors whitespace-nowrap">
-            <Sparkles size={14} strokeWidth={1.5} /> Flashcards
-          </button>
-          <button onClick={() => !isLoading && setInput("Quiz me on " + (currentTopic || "this topic"))}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-border text-small text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors whitespace-nowrap">
-            <Sparkles size={14} strokeWidth={1.5} /> Quiz Me
-          </button>
-          <button onClick={() => !isLoading && setInput("Summarize " + (currentTopic || "this topic"))}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-border text-small text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors whitespace-nowrap">
-            <Sparkles size={14} strokeWidth={1.5} /> Summary
-          </button>
-        </div>
-      </div>
-
-      {/* Input Bar */}
-      <div className="px-4 md:px-8 pb-4 md:pb-6">
-        <div className="flex items-end gap-2 border border-border rounded-lg px-4 py-3 focus-within:ring-1 focus-within:ring-ring transition-shadow bg-card">
-          <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg" />
-          <button onClick={() => fileInputRef.current?.click()} className="text-muted-foreground hover:text-foreground transition-colors p-1" aria-label="Attach file">
-            <Paperclip size={20} strokeWidth={1.5} />
-          </button>
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
-            placeholder="Ask anything, type a topic, or upload a file..."
-            className="flex-1 bg-transparent text-body text-foreground placeholder:text-muted-foreground focus:outline-none min-h-[24px]"
-          />
-          {/* Mode toggle */}
-          <div className="flex items-center rounded border border-border text-[11px] font-medium overflow-hidden shrink-0">
-            <button onClick={() => setMode("fast")} className={`px-2 py-1 flex items-center gap-1 transition-colors ${mode === "fast" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-              <Zap size={10} /> Fast
-            </button>
-            <button onClick={() => setMode("deep")} className={`px-2 py-1 flex items-center gap-1 transition-colors ${mode === "deep" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-              <Brain size={10} /> Deep
-            </button>
-          </div>
-          <button
-            onClick={toggleVoice}
-            className={`p-1 transition-colors ${isListening ? "text-destructive" : "text-muted-foreground hover:text-foreground"}`}
-            aria-label={isListening ? "Stop listening" : "Voice input"}
-          >
-            {isListening ? (
-              <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ repeat: Infinity, duration: 1 }}>
-                <StopCircle size={20} strokeWidth={1.5} />
-              </motion.div>
-            ) : (
-              <Mic size={20} strokeWidth={1.5} />
-            )}
-          </button>
-          <button
-            onClick={handleSend}
-            disabled={!input.trim() || isLoading}
-            className={`p-1.5 rounded transition-colors ${input.trim() && !isLoading ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-            aria-label="Send message"
-          >
-            <Send size={18} strokeWidth={1.5} />
-          </button>
-        </div>
-      </div>
+      </AnimatePresence>
     </div>
   );
 }
