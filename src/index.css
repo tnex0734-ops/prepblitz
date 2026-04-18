@@ -228,6 +228,67 @@
     font-family: 'Outfit', var(--font-inter);
   }
 
+  .font-bitcount {
+    font-family: 'Bitcount Prop Single', 'Courier New', monospace;
+    font-feature-settings: "ss01" on;
+  }
+
+  /* Neumorphic raised surface (cards) */
+  .neu-raised {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow:
+      -3px -3px 8px hsl(var(--foreground) / 0.025),
+      3px 3px 10px hsl(0 0% 0% / 0.18);
+  }
+  .dark .neu-raised {
+    background: 340 20% 8%;
+    background: hsl(340 20% 8%);
+    border: 1px solid hsl(0 0% 100% / 0.04);
+    box-shadow:
+      -3px -3px 8px hsl(0 0% 100% / 0.04),
+      3px 3px 10px hsl(0 0% 0% / 0.55);
+  }
+
+  /* Neumorphic inset (icon wrappers) */
+  .neu-inset {
+    background: hsl(var(--background));
+    box-shadow:
+      inset -2px -2px 5px hsl(var(--foreground) / 0.025),
+      inset 2px 2px 6px hsl(0 0% 0% / 0.18);
+    border-radius: 50%;
+  }
+  .dark .neu-inset {
+    background: hsl(340 33% 4%);
+    box-shadow:
+      inset -2px -2px 5px hsl(0 0% 100% / 0.03),
+      inset 2px 2px 6px hsl(0 0% 0% / 0.45);
+  }
+
+  /* Geometric dot-grid background — home dashboard only */
+  .dot-grid-bg {
+    background-image: radial-gradient(circle, hsl(var(--primary) / 0.07) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-attachment: fixed;
+  }
+  .dark .dot-grid-bg {
+    background-image: radial-gradient(circle, hsl(var(--primary) / 0.08) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-attachment: fixed;
+  }
+
+  /* Timer styling */
+  .timer-card {
+    background: hsl(340 20% 8%);
+    border: 1px solid hsl(var(--primary) / 0.2);
+    box-shadow: -3px -3px 8px hsl(0 0% 100% / 0.04), 3px 3px 10px hsl(0 0% 0% / 0.55);
+  }
+  :root .timer-card {
+    background: hsl(350 30% 95%);
+    border: 1px solid hsl(var(--primary) / 0.15);
+    box-shadow: -3px -3px 8px hsl(0 0% 100% / 0.85), 3px 3px 10px hsl(0 0% 0% / 0.1);
+  }
+
   /* Chat readability — Inter, generous leading, crimson italic h3, hover brighten */
   .chat-prose {
     font-family: var(--font-inter);
