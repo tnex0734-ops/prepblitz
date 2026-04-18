@@ -27,6 +27,12 @@ const MOBILE_NAV = [
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const location = useLocation();
+  const isSession = location.pathname.startsWith("/session");
+
+  if (isSession) {
+    // Session page renders its own full-screen layout (with previous-chats panel)
+    return <div className="min-h-screen w-full bg-background">{children}</div>;
+  }
 
   return (
     <div className="flex min-h-screen w-full bg-background">
