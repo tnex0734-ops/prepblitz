@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { motion } from "framer-motion";
 import { Play, Pause, RotateCcw } from "lucide-react";
 
 interface SessionTimerProps {
@@ -32,11 +33,21 @@ export default function SessionTimer({ onTimeUpdate }: SessionTimerProps) {
   const ss = String(seconds % 60).padStart(2, "0");
 
   return (
-    <div className="flex items-center gap-3">
-      <span className="font-mono text-small text-muted-foreground tabular-nums tracking-wider">
+    <div className="timer-card rounded-xl px-4 py-2 flex items-center gap-3">
+      {/* Pulsing dot */}
+      <motion.div
+        className="w-2 h-2 rounded-full bg-primary"
+        animate={running ? { opacity: [1, 0.3, 1] } : { opacity: 0.3 }}
+        transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}
+      />
+      <span
+        className={`font-bitcount text-[20px] font-bold tabular-nums tracking-wider transition-colors ${
+          running ? "text-primary" : "text-muted-foreground/50"
+        }`}
+      >
         {hh}:{mm}:{ss}
       </span>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 ml-1">
         <button
           onClick={() => setRunning(!running)}
           className="p-1 text-muted-foreground hover:text-foreground transition-colors"
