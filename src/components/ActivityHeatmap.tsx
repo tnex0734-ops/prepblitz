@@ -6,6 +6,9 @@ interface DayData {
   count: number;
 }
 
+const WEEKS = 24;
+const DAYS = WEEKS * 7;
+
 export default function ActivityHeatmap() {
   const [data, setData] = useState<DayData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -13,27 +16,36 @@ export default function ActivityHeatmap() {
   useEffect(() => {
     async function fetchSessions() {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setLoading(false); return; }
+      if (!user) {
+        // Build empty grid for new users
+        const days: DayData[] = [];
+        for (let i = DAYS - 1; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          days.push({ date: d.toISOString().split("T")[0], count: 0 });
+        }
+        setData(days);
+        setLoading(false);
+        return;
+      }
 
-      const thirteenWeeksAgo = new Date();
-      thirteenWeeksAgo.setDate(thirteenWeeksAgo.getDate() - 91);
+      const start = new Date();
+      start.setDate(start.getDate() - (DAYS - 1));
 
       const { data: sessions } = await supabase
         .from("sessions")
         .select("created_at")
         .eq("user_id", user.id)
-        .gte("created_at", thirteenWeeksAgo.toISOString());
+        .gte("created_at", start.toISOString());
 
-      // Aggregate by date
       const counts: Record<string, number> = {};
       (sessions || []).forEach((s) => {
         const date = s.created_at.split("T")[0];
         counts[date] = (counts[date] || 0) + 1;
       });
 
-      // Build 91-day grid
       const days: DayData[] = [];
-      for (let i = 90; i >= 0; i--) {
+      for (let i = DAYS - 1; i >= 0; i--) {
         const d = new Date();
         d.setDate(d.getDate() - i);
         const key = d.toISOString().split("T")[0];
@@ -45,56 +57,96 @@ export default function ActivityHeatmap() {
     fetchSessions();
   }, []);
 
-  const maxCount = Math.max(...data.map(d => d.count), 1);
-
-  function getIntensity(count: number): string {
-    if (count === 0) return "bg-secondary";
-    const ratio = count / maxCount;
-    if (ratio < 0.3) return "bg-primary/30";
-    if (ratio < 0.6) return "bg-primary/60";
-    return "bg-primary";
+  function intensityClass(count: number): string {
+    if (count === 0) return "bg-heatmap-0";
+    if (count === 1) return "bg-heatmap-1";
+    if (count === 2) return "bg-heatmap-2";
+    if (count === 3) return "bg-heatmap-3";
+    return "bg-heatmap-4";
   }
 
-  const dayLabels = ["M", "", "W", "", "F", "", ""];
+  const todayKey = new Date().toISOString().split("T")[0];
+  const dayLabels = ["", "M", "", "W", "", "F", ""];
+  const monthLabels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-  // Arrange into weeks (columns)
+  // Arrange into weeks (columns of 7)
   const weeks: DayData[][] = [];
   for (let i = 0; i < data.length; i += 7) {
     weeks.push(data.slice(i, i + 7));
   }
 
+  // Build month label row: show month name on the first week of each month
+  const monthRow: (string | null)[] = weeks.map((w, idx) => {
+    const first = w[0];
+    if (!first) return null;
+    const d = new Date(first.date);
+    if (d.getDate() <= 7 || idx === 0) return monthLabels[d.getMonth()];
+    return null;
+  });
+
   if (loading) {
     return (
-      <div className="bg-card border border-border rounded-lg p-5">
-        <p className="text-micro text-muted-foreground">Loading activity...</p>
+      <div className="neu-raised rounded-2xl p-4 h-full flex items-center justify-center">
+        <p className="text-micro text-muted-foreground">Loading activity…</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-card border border-border rounded-lg p-5">
-      <p className="text-micro text-muted-foreground mb-4">ACTIVITY</p>
-      <div className="flex gap-1">
-        {/* Day labels */}
-        <div className="flex flex-col gap-1 mr-1">
-          {dayLabels.map((label, i) => (
-            <div key={i} className="w-3 h-3 flex items-center justify-center">
-              <span className="text-[8px] text-muted-foreground leading-none">{label}</span>
+    <div className="neu-raised rounded-2xl p-4 h-full flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between mb-3 shrink-0">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+          Activity
+        </p>
+        <p className="text-[10px] text-muted-foreground">Last 24 weeks</p>
+      </div>
+
+      <div className="flex-1 flex flex-col justify-center min-h-0 overflow-hidden">
+        {/* Month labels */}
+        <div className="flex gap-[3px] ml-5 mb-1">
+          {monthRow.map((m, i) => (
+            <div key={i} className="w-[10px] text-[9px] text-muted-foreground/70 leading-none">
+              {m || ""}
             </div>
           ))}
         </div>
-        {/* Weeks */}
-        {weeks.map((week, wi) => (
-          <div key={wi} className="flex flex-col gap-1">
-            {week.map((day, di) => (
-              <div
-                key={di}
-                className={`w-3 h-3 rounded-sm ${getIntensity(day.count)} transition-colors`}
-                title={`${day.date}: ${day.count} session${day.count !== 1 ? "s" : ""}`}
-              />
+
+        <div className="flex gap-[3px]">
+          {/* Day labels column */}
+          <div className="flex flex-col gap-[3px] mr-1">
+            {dayLabels.map((d, i) => (
+              <div key={i} className="w-[14px] h-[10px] flex items-center justify-end">
+                <span className="text-[9px] text-muted-foreground/70 leading-none">{d}</span>
+              </div>
             ))}
           </div>
-        ))}
+          {/* Weeks */}
+          {weeks.map((week, wi) => (
+            <div key={wi} className="flex flex-col gap-[3px]">
+              {week.map((day) => {
+                const isToday = day.date === todayKey;
+                return (
+                  <div
+                    key={day.date}
+                    className={`w-[10px] h-[10px] rounded-[3px] ${intensityClass(day.count)} ${isToday ? "ring-[1.5px] ring-foreground/80" : ""} hover:ring-1 hover:ring-primary/60 transition-shadow cursor-pointer`}
+                    title={`${new Date(day.date).toDateString()} · ${day.count} session${day.count !== 1 ? "s" : ""}`}
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div className="flex items-center justify-end gap-1.5 mt-2 shrink-0">
+        <span className="text-[9px] text-muted-foreground">Less</span>
+        <div className="w-[10px] h-[10px] rounded-[3px] bg-heatmap-0" />
+        <div className="w-[10px] h-[10px] rounded-[3px] bg-heatmap-1" />
+        <div className="w-[10px] h-[10px] rounded-[3px] bg-heatmap-2" />
+        <div className="w-[10px] h-[10px] rounded-[3px] bg-heatmap-3" />
+        <div className="w-[10px] h-[10px] rounded-[3px] bg-heatmap-4" />
+        <span className="text-[9px] text-muted-foreground">More</span>
       </div>
     </div>
   );
