@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Bitcount+Prop+Single:wght@400;700;900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -53,6 +53,13 @@
     --sidebar-accent-foreground: 350 20% 8%;
     --sidebar-border: 0 0% 0% / 0.1;
     --sidebar-ring: 347 77% 50%;
+
+    /* Heatmap (light) */
+    --heatmap-0: 350 30% 92%;
+    --heatmap-1: 347 77% 50% / 0.20;
+    --heatmap-2: 347 77% 50% / 0.45;
+    --heatmap-3: 347 77% 50% / 0.70;
+    --heatmap-4: 347 77% 45%;
   }
 
   .dark {
@@ -97,6 +104,13 @@
     --sidebar-accent-foreground: 0 0% 95%;
     --sidebar-border: 0 0% 100% / 0.08;
     --sidebar-ring: 347 77% 50%;
+
+    /* Heatmap (dark) */
+    --heatmap-0: 340 20% 12%;
+    --heatmap-1: 347 77% 50% / 0.25;
+    --heatmap-2: 347 77% 50% / 0.50;
+    --heatmap-3: 347 77% 50% / 0.75;
+    --heatmap-4: 347 77% 50%;
   }
 }
 

@@ -16,9 +16,15 @@ export default {
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+        bitcount: ['"Bitcount Prop Single"', '"Courier New"', 'monospace'],
       },
       colors: {
         border: "hsl(var(--border))",
+        "heatmap-0": "hsl(var(--heatmap-0))",
+        "heatmap-1": "hsl(var(--heatmap-1))",
+        "heatmap-2": "hsl(var(--heatmap-2))",
+        "heatmap-3": "hsl(var(--heatmap-3))",
+        "heatmap-4": "hsl(var(--heatmap-4))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
         background: {
