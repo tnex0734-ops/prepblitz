@@ -8,6 +8,7 @@ import PreviousChatsPanel from "@/components/session/PreviousChatsPanel";
 import DocumentViewer, { DocTab } from "@/components/session/DocumentViewer";
 import ChatPanel, { ChatMessage } from "@/components/session/ChatPanel";
 import { toast } from "@/hooks/use-toast";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
@@ -302,29 +303,37 @@ export default function SessionPage() {
           <SessionTimer onTimeUpdate={setSessionSeconds} />
         </header>
 
-        {/* 2-column body: Document viewer | Chat */}
-        <div className="flex-1 flex min-h-0">
-          <div className="flex-1 min-w-0 border-r border-border hidden md:flex md:flex-col">
-            <DocumentViewer
-              tabs={tabs}
-              activeTabId={activeTabId}
-              onSelectTab={setActiveTabId}
-              onCloseTab={handleCloseTab}
-              onUpload={handleUpload}
-            />
-          </div>
-          <div className="flex-1 min-w-0 flex flex-col" style={{ flexBasis: "50%" }}>
-            <ChatPanel
-              messages={messages}
-              isLoading={isLoading}
-              mode={mode}
-              onModeChange={setMode}
-              onSend={handleSend}
-              onAttach={handleUpload}
-              onShare={handleShare}
-              onFollowUp={handleFollowUp}
-            />
-          </div>
+        {/* 2-column body: Document viewer | Chat (resizable) */}
+        <div className="flex-1 min-h-0">
+          <ResizablePanelGroup direction="horizontal" className="h-full w-full">
+            <ResizablePanel
+              defaultSize={50}
+              minSize={20}
+              maxSize={80}
+              className="hidden md:flex md:flex-col"
+            >
+              <DocumentViewer
+                tabs={tabs}
+                activeTabId={activeTabId}
+                onSelectTab={setActiveTabId}
+                onCloseTab={handleCloseTab}
+                onUpload={handleUpload}
+              />
+            </ResizablePanel>
+            <ResizableHandle withHandle className="hidden md:flex hover:bg-primary/40 transition-colors" />
+            <ResizablePanel defaultSize={50} minSize={20} className="flex flex-col min-w-0">
+              <ChatPanel
+                messages={messages}
+                isLoading={isLoading}
+                mode={mode}
+                onModeChange={setMode}
+                onSend={handleSend}
+                onAttach={handleUpload}
+                onShare={handleShare}
+                onFollowUp={handleFollowUp}
+              />
+            </ResizablePanel>
+          </ResizablePanelGroup>
         </div>
       </div>
 
