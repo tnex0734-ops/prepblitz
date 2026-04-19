@@ -12,21 +12,18 @@ export default function SessionTimer({ onTimeUpdate }: SessionTimerProps) {
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    if (running) {
-      intervalRef.current = setInterval(() => {
-        setSeconds((s) => {
-          const next = s + 1;
-          onTimeUpdate?.(next);
-          return next;
-        });
-      }, 1000);
-    } else if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-    }
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [running, onTimeUpdate]);
+    if (!running) return;
+    const id = setInterval(() => {
+      setSeconds((s) => s + 1);
+    }, 1000);
+    intervalRef.current = id;
+    return () => clearInterval(id);
+  }, [running]);
+
+  // Notify parent AFTER render, not during state updater
+  useEffect(() => {
+    onTimeUpdate?.(seconds);
+  }, [seconds, onTimeUpdate]);
 
   const hh = String(Math.floor(seconds / 3600)).padStart(2, "0");
   const mm = String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
