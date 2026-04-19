@@ -70,21 +70,21 @@ export default function ChatPanel({
                     <div className="ai-bubble chat-prose">
                       <ReactMarkdown
                         components={{
-                          table: ({ node, ...props }) => (
+                          table: ({ node, ref, ...props }: any) => (
                             <div className="overflow-x-auto my-2 rounded-lg border border-primary/15">
                               <table className="w-full text-small border-collapse" {...props} />
                             </div>
                           ),
-                          thead: ({ node, ...props }) => (
+                          thead: ({ node, ref, ...props }: any) => (
                             <thead className="bg-primary text-primary-foreground" {...props} />
                           ),
-                          th: ({ node, ...props }) => (
+                          th: ({ node, ref, ...props }: any) => (
                             <th className="px-3 py-2 text-left font-semibold text-[12px]" {...props} />
                           ),
-                          td: ({ node, ...props }) => (
+                          td: ({ node, ref, ...props }: any) => (
                             <td className="px-3 py-2 border-t border-primary/10 text-[12px]" {...props} />
                           ),
-                          tr: ({ node, ...props }) => (
+                          tr: ({ node, ref, ...props }: any) => (
                             <tr className="even:bg-primary/[0.03]" {...props} />
                           ),
                         }}
