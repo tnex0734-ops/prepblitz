@@ -8,6 +8,7 @@ import PreviousChatsPanel from "@/components/session/PreviousChatsPanel";
 import DocumentViewer, { DocTab } from "@/components/session/DocumentViewer";
 import ChatPanel, { ChatMessage } from "@/components/session/ChatPanel";
 import { toast } from "@/hooks/use-toast";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
