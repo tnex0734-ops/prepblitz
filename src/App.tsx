@@ -82,7 +82,7 @@ function AppRoutes() {
 
   if (onboarded === null) return null;
 
-  // Auth and reset password are standalone pages
+  // Auth and reset password are standalone pages — always accessible
   if (location.pathname === "/auth") {
     return (
       <Routes>
