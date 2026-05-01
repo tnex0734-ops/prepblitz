@@ -327,17 +327,13 @@
     font-style: italic;
   }
 
-  /* AI response bubble — distinct background */
+  /* AI response bubble — token-driven so it tracks theme */
   .ai-bubble {
-    background: hsl(340 20% 8% / 0.9);
+    background: hsl(var(--card) / 0.9);
     border: 1px solid hsl(var(--primary) / 0.12);
     border-radius: 12px;
     padding: 12px 16px;
     backdrop-filter: blur(4px);
-  }
-  :root .ai-bubble {
-    background: hsl(350 100% 98%);
-    border: 1px solid hsl(var(--primary) / 0.1);
   }
 
   .scrollbar-hide::-webkit-scrollbar { display: none; }
