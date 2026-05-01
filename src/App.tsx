@@ -1,16 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation, useNavigate, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { supabase } from "@/integrations/supabase/client";
+import { SessionProvider } from "@/contexts/SessionContext";
 import AppLayout from "@/components/AppLayout";
 import HomeDashboard from "@/pages/HomeDashboard";
-import Onboarding from "@/pages/Onboarding";
 import AuthPage from "@/pages/AuthPage";
 import ResetPassword from "@/pages/ResetPassword";
-import LearnPage from "@/pages/LearnPage";
 import QuizPage from "@/pages/QuizPage";
 import ToolsPage from "@/pages/ToolsPage";
 import ProfilePage from "@/pages/ProfilePage";
@@ -50,7 +50,7 @@ function AnimatedRoutes() {
       >
         <Routes location={location}>
           <Route path="/" element={<HomeDashboard />} />
-          <Route path="/learn" element={<LearnPage />} />
+          <Route path="/learn" element={<Navigate to="/tools" replace />} />
           <Route path="/quiz" element={<QuizPage />} />
           <Route path="/tools" element={<ToolsPage />} />
           <Route path="/tools/ai-summary" element={<AISummaryPage />} />
@@ -62,6 +62,7 @@ function AnimatedRoutes() {
           <Route path="/tools/voice-assistant" element={<VoiceAssistantPage />} />
           <Route path="/tools/collab-session" element={<CollabSessionPage />} />
           <Route path="/session" element={<SessionPage />} />
+          <Route path="/session/:sessionId" element={<SessionPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
@@ -73,16 +74,37 @@ function AnimatedRoutes() {
 }
 
 function AppRoutes() {
-  const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [hasSession, setHasSession] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
-    setOnboarded(localStorage.getItem("prepblitz_onboarded") === "true");
+    // Set up listener BEFORE initial fetch
+    const { data: sub } = supabase.auth.onAuthStateChange((_evt, session) => {
+      setHasSession(!!session);
+    });
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setHasSession(!!session);
+      setAuthReady(true);
+    });
+    return () => sub.subscription.unsubscribe();
   }, []);
 
-  if (onboarded === null) return null;
+  // Redirect logic
+  useEffect(() => {
+    if (!authReady) return;
+    const isPublic = location.pathname === "/auth" || location.pathname === "/reset-password";
+    if (!hasSession && !isPublic) {
+      const ret = encodeURIComponent(location.pathname + location.search);
+      navigate(`/auth?returnUrl=${ret}`, { replace: true });
+    } else if (hasSession && location.pathname === "/auth") {
+      navigate("/", { replace: true });
+    }
+  }, [authReady, hasSession, location.pathname, location.search, navigate]);
 
-  // Auth and reset password are standalone pages — always accessible
+  if (!authReady) return null;
+
   if (location.pathname === "/auth") {
     return (
       <Routes>
@@ -99,31 +121,19 @@ function AppRoutes() {
     );
   }
 
-  if (!onboarded) {
-    return (
-      <Routes>
-        <Route path="*" element={<Onboarding />} />
-      </Routes>
-    );
-  }
+  if (!hasSession) return null; // redirecting
 
   return (
-    <AppLayout>
-      <AnimatedRoutes />
-    </AppLayout>
+    <SessionProvider>
+      <AppLayout>
+        <AnimatedRoutes />
+      </AppLayout>
+    </SessionProvider>
   );
 }
 
 const App = () => {
-  useEffect(() => {
-    const saved = localStorage.getItem("prepblitz_theme");
-    if (saved === "light") {
-      document.documentElement.classList.remove("dark");
-    } else {
-      document.documentElement.classList.add("dark");
-    }
-  }, []);
-
+  // Theme is applied synchronously in index.html to prevent flash.
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>

@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Home, BookOpen, Brain, User, ChevronLeft, Trophy, Wrench, Settings } from "lucide-react";
+import { Home, Brain, User, Trophy, Wrench, Settings } from "lucide-react";
 import { useLocation, Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { icon: Home, label: "Home", path: "/" },
-  { icon: BookOpen, label: "Learn", path: "/learn" },
   { icon: Brain, label: "Quiz", path: "/quiz" },
-  { icon: Trophy, label: "Leaderboard", path: "/leaderboard" },
   { icon: Wrench, label: "Tools", path: "/tools" },
+  { icon: Trophy, label: "Leaderboard", path: "/leaderboard" },
 ];
 
 const BOTTOM_ITEMS = [
@@ -19,7 +18,7 @@ const BOTTOM_ITEMS = [
 
 const MOBILE_NAV = [
   { icon: Home, label: "Home", path: "/" },
-  { icon: BookOpen, label: "Learn", path: "/learn" },
+  { icon: Wrench, label: "Tools", path: "/tools" },
   { icon: Brain, label: "Quiz", path: "/quiz" },
   { icon: User, label: "Profile", path: "/profile" },
 ];
