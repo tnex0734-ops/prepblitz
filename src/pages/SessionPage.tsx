@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Copy, Check, X } from "lucide-react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Copy, Check, X, GitFork, Eye } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import SessionTimer from "@/components/SessionTimer";
@@ -9,6 +9,7 @@ import DocumentViewer, { DocTab } from "@/components/session/DocumentViewer";
 import ChatPanel, { ChatMessage } from "@/components/session/ChatPanel";
 import { toast } from "@/hooks/use-toast";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { useActiveSession } from "@/contexts/SessionContext";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
@@ -26,8 +27,17 @@ function detectType(name: string): DocTab["type"] {
   return "text";
 }
 
+function genShareToken() {
+  return crypto.randomUUID().replace(/-/g, "");
+}
+
 export default function SessionPage() {
   const navigate = useNavigate();
+  const { sessionId: routeSessionId } = useParams();
+  const [params] = useSearchParams();
+  const shareTokenParam = params.get("token");
+  const { setActive } = useActiveSession();
+
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [isLoading, setIsLoading] = useState(false);
   const [mode, setMode] = useState<"fast" | "deep">("fast");
@@ -38,18 +48,155 @@ export default function SessionPage() {
   const [tabs, setTabs] = useState<DocTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
 
-  // Previous chats
+  // Previous chats panel
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
+
+  // Session
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [isOwner, setIsOwner] = useState(true);
+  const [sharedMeta, setSharedMeta] = useState<{ ownerName: string; subjectName: string } | null>(null);
+  const [sharedError, setSharedError] = useState<string | null>(null);
 
   // Share modal
   const [shareOpen, setShareOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [shareLink, setShareLink] = useState("");
 
   const persistTimeout = useRef<number | null>(null);
 
-  // Persist chat to previous_chats (debounced)
+  /* ------------------------------ Init session ------------------------------ */
   useEffect(() => {
+    let cancelled = false;
+    async function init() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Case A: viewing a specific session by URL
+      if (routeSessionId) {
+        const { data: s, error } = await supabase
+          .from("sessions")
+          .select("id, user_id, mode, share_token, shared_with, subject_id, subjects(name), profiles:user_id(name)")
+          .eq("id", routeSessionId)
+          .maybeSingle();
+        if (cancelled) return;
+        if (error || !s) {
+          setSharedError("This link has expired or is invalid.");
+          return;
+        }
+        const owner = s.user_id === user.id;
+        const tokenOk = shareTokenParam && s.share_token === shareTokenParam;
+        const invited = (s.shared_with as string[] | null)?.includes(user.id);
+        if (!owner && !tokenOk && !invited) {
+          setSharedError("This link has expired or is invalid.");
+          return;
+        }
+        setSessionId(s.id);
+        setIsOwner(owner);
+        setMode(((s.mode as "fast" | "deep") || "fast"));
+        if (!owner) {
+          setSharedMeta({
+            ownerName: ((s as any).profiles?.name) || "Someone",
+            subjectName: ((s as any).subjects?.name) || "a session",
+          });
+        }
+        setActive({
+          sessionId: s.id,
+          subjectId: s.subject_id,
+          subjectName: ((s as any).subjects?.name) || null,
+          mode: ((s.mode as "fast" | "deep") || "fast"),
+        });
+        return;
+      }
+
+      // Case B: new session — create owner row immediately so uploads/messages can attach
+      const { data: created } = await supabase
+        .from("sessions")
+        .insert({ user_id: user.id, mode: "fast" })
+        .select("id, mode, subject_id")
+        .single();
+      if (cancelled || !created) return;
+      setSessionId(created.id);
+      setIsOwner(true);
+      setActive({
+        sessionId: created.id,
+        subjectId: created.subject_id,
+        subjectName: null,
+        mode: "fast",
+      });
+    }
+    init();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeSessionId, shareTokenParam]);
+
+  /* --------------------------- Hydrate uploads tabs ------------------------- */
+  useEffect(() => {
+    if (!sessionId) return;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    async function loadAndSubscribe() {
+      const { data: rows } = await supabase
+        .from("uploads")
+        .select("id, file_name, file_type, file_url, extracted_text")
+        .eq("session_id", sessionId)
+        .order("created_at", { ascending: true });
+      const mapped: DocTab[] = (rows || []).map((r) => ({
+        id: r.id,
+        name: r.file_name,
+        type: (r.file_type as DocTab["type"]) || "text",
+        url: r.file_url,
+        content: r.extracted_text || undefined,
+        loading: false,
+      }));
+      setTabs(mapped);
+
+      // Restore active tab from sessionStorage
+      const stored = sessionStorage.getItem(`activeTab_${sessionId}`);
+      if (stored && mapped.some((t) => t.id === stored)) {
+        setActiveTabId(stored);
+      } else if (mapped[0]) {
+        setActiveTabId(mapped[0].id);
+      }
+
+      channel = supabase
+        .channel(`uploads:${sessionId}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "uploads", filter: `session_id=eq.${sessionId}` },
+          (payload) => {
+            if (payload.eventType === "INSERT") {
+              const r = payload.new as any;
+              setTabs((prev) => prev.some((t) => t.id === r.id) ? prev : [...prev, {
+                id: r.id, name: r.file_name, type: r.file_type, url: r.file_url, content: r.extracted_text || undefined,
+              }]);
+            } else if (payload.eventType === "UPDATE") {
+              const r = payload.new as any;
+              setTabs((prev) => prev.map((t) => t.id === r.id ? {
+                ...t, name: r.file_name, type: r.file_type, url: r.file_url, content: r.extracted_text || t.content, loading: false,
+              } : t));
+            } else if (payload.eventType === "DELETE") {
+              const r = payload.old as any;
+              setTabs((prev) => prev.filter((t) => t.id !== r.id));
+            }
+          }
+        )
+        .subscribe();
+    }
+    loadAndSubscribe();
+    return () => { if (channel) supabase.removeChannel(channel); };
+  }, [sessionId]);
+
+  // Persist active tab id
+  useEffect(() => {
+    if (sessionId && activeTabId) {
+      sessionStorage.setItem(`activeTab_${sessionId}`, activeTabId);
+    }
+  }, [sessionId, activeTabId]);
+
+  /* -------------------------- Persist chat to history ----------------------- */
+  useEffect(() => {
+    if (!isOwner) return;
     if (messages.length <= 1) return;
     if (persistTimeout.current) window.clearTimeout(persistTimeout.current);
     persistTimeout.current = window.setTimeout(async () => {
@@ -61,6 +208,7 @@ export default function SessionPage() {
       const preview = (lastAi?.content || "").replace(/[#*`>]/g, "").slice(0, 100);
       const payload = {
         user_id: user.id,
+        session_id: sessionId,
         title,
         preview,
         messages: messages as any,
@@ -73,12 +221,11 @@ export default function SessionPage() {
       }
     }, 1200);
     return () => { if (persistTimeout.current) window.clearTimeout(persistTimeout.current); };
-  }, [messages, activeChatId]);
+  }, [messages, activeChatId, sessionId, isOwner]);
 
   const streamChat = useCallback(async (allMessages: { role: string; content: string }[], modelOverride?: string) => {
     setIsLoading(true);
     let soFar = "";
-
     const upsert = (chunk: string) => {
       soFar += chunk;
       setMessages(prev => {
@@ -89,7 +236,6 @@ export default function SessionPage() {
         return [...prev, { id: "streaming", role: "assistant", content: soFar }];
       });
     };
-
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const resp = await fetch(CHAT_URL, {
@@ -146,6 +292,7 @@ export default function SessionPage() {
   };
 
   const handleSend = async (text: string) => {
+    if (!isOwner) return;
     if (!topic) setTopic(text.slice(0, 40));
     const userMsg: ChatMessage = { id: Date.now().toString(), role: "user", content: text };
     setMessages(prev => [...prev, userMsg]);
@@ -168,8 +315,12 @@ export default function SessionPage() {
     await handleSend(prompt);
   };
 
-  // Upload + extract
+  // Upload + extract — persists to uploads table so docs survive refresh
   const handleUpload = async (files: FileList) => {
+    if (!isOwner || !sessionId) {
+      toast({ title: "Read-only session", description: "Fork to upload your own files.", variant: "destructive" });
+      return;
+    }
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       toast({ title: "Please sign in to upload", variant: "destructive" });
@@ -177,32 +328,27 @@ export default function SessionPage() {
     }
 
     for (const file of Array.from(files).slice(0, 8)) {
-      const id = `${Date.now()}-${file.name}`;
+      const tempId = `tmp-${Date.now()}-${file.name}`;
       const type = detectType(file.name);
       const localUrl = URL.createObjectURL(file);
-
-      // Add tab in loading state
-      setTabs(prev => [...prev, { id, name: file.name, type, url: localUrl, loading: true }]);
-      setActiveTabId(id);
+      setTabs(prev => [...prev, { id: tempId, name: file.name, type, url: localUrl, loading: true }]);
+      setActiveTabId(tempId);
 
       try {
-        const path = `${user.id}/${Date.now()}_${file.name}`;
+        const path = `${user.id}/${sessionId}/${Date.now()}_${file.name}`;
         const { error: upErr } = await supabase.storage.from("uploads").upload(path, file);
         if (upErr) throw upErr;
-        const { data: pub } = supabase.storage.from("uploads").createSignedUrl
-          ? await supabase.storage.from("uploads").createSignedUrl(path, 60 * 60)
-          : { data: { signedUrl: localUrl } } as any;
-        const fileUrl = pub?.signedUrl || localUrl;
+        const { data: signed } = await supabase.storage.from("uploads").createSignedUrl(path, 60 * 60 * 24 * 7);
+        const fileUrl = signed?.signedUrl || localUrl;
 
-        // Insert upload row
         const { data: uploadRow } = await supabase.from("uploads").insert({
           user_id: user.id,
+          session_id: sessionId,
           file_name: file.name,
           file_type: type,
           file_url: fileUrl,
         }).select("id").single();
 
-        // Extract text
         let extracted = "";
         if (type === "text") {
           extracted = await file.text();
@@ -214,12 +360,10 @@ export default function SessionPage() {
             extracted = r.value;
           } catch (e) { console.error("docx parse", e); }
         } else if (type === "pdf" || type === "image") {
-          // Use ingest function (Gemini Vision)
           try {
-            const { data } = await supabase.functions.invoke("ingest", {
+            await supabase.functions.invoke("ingest", {
               body: { filePath: path, fileName: file.name },
             });
-            // Ingest stores chunks; fetch the latest combined text via document_chunks
             const { data: chunks } = await supabase
               .from("document_chunks")
               .select("content")
@@ -230,25 +374,33 @@ export default function SessionPage() {
           } catch (e) { console.error("ingest", e); }
         }
 
-        if (uploadRow?.id && extracted) {
-          await supabase.from("uploads").update({ extracted_text: extracted }).eq("id", uploadRow.id);
+        if (uploadRow?.id) {
+          if (extracted) {
+            await supabase.from("uploads").update({ extracted_text: extracted }).eq("id", uploadRow.id);
+          }
+          // Replace temp tab with real row id
+          setTabs(prev => prev.map(t => t.id === tempId ? {
+            id: uploadRow.id, name: file.name, type, url: fileUrl, content: extracted, loading: false,
+          } : t));
+          setActiveTabId(uploadRow.id);
         }
-
-        setTabs(prev => prev.map(t => t.id === id ? { ...t, url: fileUrl, content: extracted, loading: false } : t));
       } catch (e: any) {
         console.error("upload error", e);
         toast({ title: "Upload failed", description: e.message, variant: "destructive" });
-        setTabs(prev => prev.map(t => t.id === id ? { ...t, loading: false } : t));
+        setTabs(prev => prev.map(t => t.id === tempId ? { ...t, loading: false } : t));
       }
     }
   };
 
-  const handleCloseTab = (id: string) => {
+  const handleCloseTab = async (id: string) => {
     setTabs(prev => {
       const filtered = prev.filter(t => t.id !== id);
       if (activeTabId === id) setActiveTabId(filtered[0]?.id || null);
       return filtered;
     });
+    if (isOwner && !id.startsWith("tmp-")) {
+      await supabase.from("uploads").delete().eq("id", id);
+    }
   };
 
   const handleSelectChat = async (id: string) => {
@@ -263,77 +415,151 @@ export default function SessionPage() {
     setMessages([WELCOME]);
     setActiveChatId(null);
     setTopic("");
-    setTabs([]);
-    setActiveTabId(null);
   };
 
-  const handleShare = () => setShareOpen(true);
-  const shareLink = `${window.location.origin}/session?chat=${activeChatId || ""}`;
+  const handleShare = async () => {
+    if (!sessionId || !isOwner) return;
+    // Ensure share token exists
+    const { data: existing } = await supabase
+      .from("sessions")
+      .select("share_token")
+      .eq("id", sessionId)
+      .single();
+    let token = existing?.share_token;
+    if (!token) {
+      token = genShareToken();
+      await supabase.from("sessions").update({ share_token: token }).eq("id", sessionId);
+    }
+    setShareLink(`${window.location.origin}/session/${sessionId}?token=${token}`);
+    setShareOpen(true);
+  };
+
   const copyShare = async () => {
     await navigator.clipboard.writeText(shareLink);
     setShareCopied(true);
     setTimeout(() => setShareCopied(false), 1800);
   };
 
+  const handleFork = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user || !sessionId) return;
+    // Clone the session
+    const { data: src } = await supabase.from("sessions").select("mode, subject_id").eq("id", sessionId).single();
+    const { data: forked } = await supabase
+      .from("sessions")
+      .insert({ user_id: user.id, mode: src?.mode || "fast", subject_id: src?.subject_id })
+      .select("id")
+      .single();
+    if (!forked) {
+      toast({ title: "Could not fork session", variant: "destructive" });
+      return;
+    }
+    // Copy uploads metadata (file URLs are signed, viewers already have read)
+    const { data: srcUploads } = await supabase
+      .from("uploads")
+      .select("file_name, file_type, file_url, extracted_text")
+      .eq("session_id", sessionId);
+    if (srcUploads?.length) {
+      await supabase.from("uploads").insert(srcUploads.map((u) => ({
+        ...u, user_id: user.id, session_id: forked.id,
+      })));
+    }
+    toast({ title: "Forked! Loading your copy…" });
+    navigate(`/session/${forked.id}`, { replace: true });
+  };
+
+  /* --------------------------------- Render --------------------------------- */
+  if (sharedError) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <div className="max-w-md text-center space-y-3">
+          <h1 className="text-display-m text-foreground">Link unavailable</h1>
+          <p className="text-body text-muted-foreground">{sharedError}</p>
+          <button onClick={() => navigate("/")} className="text-primary hover:underline text-small">Go home</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background">
-      <PreviousChatsPanel
-        collapsed={panelCollapsed}
-        onToggle={() => setPanelCollapsed(p => !p)}
-        activeChatId={activeChatId}
-        onSelectChat={handleSelectChat}
-        onNewChat={handleNewChat}
-      />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Header */}
-        <header className="h-14 flex items-center justify-between px-4 border-b border-border shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              onClick={() => navigate("/")}
-              className="text-muted-foreground hover:text-foreground transition-colors"
-              aria-label="Back"
-            >
-              <ArrowLeft size={18} strokeWidth={1.5} />
-            </button>
-            <h1 className="font-display font-semibold text-body text-foreground truncate">
-              {topic || "Study Session"}
-            </h1>
+    <div className="flex flex-col h-screen w-full overflow-hidden bg-background">
+      {/* Shared banner */}
+      {!isOwner && sharedMeta && (
+        <div className="shrink-0 w-full px-4 py-2 flex items-center justify-between border-b border-primary/20 bg-primary/10">
+          <div className="flex items-center gap-2 text-small text-foreground min-w-0">
+            <Eye size={14} strokeWidth={1.5} className="text-primary shrink-0" />
+            <span className="truncate">
+              Shared by <strong>{sharedMeta.ownerName}</strong> · {sharedMeta.subjectName}
+            </span>
           </div>
-          <SessionTimer onTimeUpdate={setSessionSeconds} />
-        </header>
+          <button
+            onClick={handleFork}
+            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-small font-semibold hover:bg-primary/90 transition-colors"
+          >
+            <GitFork size={14} strokeWidth={1.5} /> Fork Session
+          </button>
+        </div>
+      )}
 
-        {/* 2-column body: Document viewer | Chat (resizable) */}
-        <div className="flex-1 min-h-0">
-          <ResizablePanelGroup direction="horizontal" className="h-full w-full">
-            <ResizablePanel
-              defaultSize={50}
-              minSize={20}
-              maxSize={80}
-              className="hidden md:flex md:flex-col"
-            >
-              <DocumentViewer
-                tabs={tabs}
-                activeTabId={activeTabId}
-                onSelectTab={setActiveTabId}
-                onCloseTab={handleCloseTab}
-                onUpload={handleUpload}
-              />
-            </ResizablePanel>
-            <ResizableHandle withHandle className="hidden md:flex hover:bg-primary/40 transition-colors" />
-            <ResizablePanel defaultSize={50} minSize={20} className="flex flex-col min-w-0">
-              <ChatPanel
-                messages={messages}
-                isLoading={isLoading}
-                mode={mode}
-                onModeChange={setMode}
-                onSend={handleSend}
-                onAttach={handleUpload}
-                onShare={handleShare}
-                onFollowUp={handleFollowUp}
-              />
-            </ResizablePanel>
-          </ResizablePanelGroup>
+      <div className="flex flex-1 min-h-0 w-full">
+        {isOwner && (
+          <PreviousChatsPanel
+            collapsed={panelCollapsed}
+            onToggle={() => setPanelCollapsed(p => !p)}
+            activeChatId={activeChatId}
+            onSelectChat={handleSelectChat}
+            onNewChat={handleNewChat}
+          />
+        )}
+
+        <div className="flex-1 flex flex-col min-w-0">
+          <header className="h-14 flex items-center justify-between px-4 border-b border-border shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                onClick={() => navigate("/")}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Back"
+              >
+                <ArrowLeft size={18} strokeWidth={1.5} />
+              </button>
+              <h1 className="font-display font-semibold text-body text-foreground truncate">
+                {topic || (isOwner ? "Study Session" : "Shared Session")}
+              </h1>
+            </div>
+            <SessionTimer onTimeUpdate={setSessionSeconds} />
+          </header>
+
+          <div className="flex-1 min-h-0">
+            <ResizablePanelGroup direction="horizontal" className="h-full w-full">
+              <ResizablePanel
+                defaultSize={50}
+                minSize={20}
+                maxSize={80}
+                className="hidden md:flex md:flex-col"
+              >
+                <DocumentViewer
+                  tabs={tabs}
+                  activeTabId={activeTabId}
+                  onSelectTab={setActiveTabId}
+                  onCloseTab={handleCloseTab}
+                  onUpload={handleUpload}
+                />
+              </ResizablePanel>
+              <ResizableHandle withHandle className="hidden md:flex hover:bg-primary/40 transition-colors" />
+              <ResizablePanel defaultSize={50} minSize={20} className="flex flex-col min-w-0">
+                <ChatPanel
+                  messages={messages}
+                  isLoading={isLoading}
+                  mode={mode}
+                  onModeChange={setMode}
+                  onSend={handleSend}
+                  onAttach={handleUpload}
+                  onShare={handleShare}
+                  onFollowUp={handleFollowUp}
+                />
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          </div>
         </div>
       </div>
 
@@ -356,7 +582,7 @@ export default function SessionPage() {
                   <X size={18} strokeWidth={1.5} />
                 </button>
               </div>
-              <p className="text-small text-muted-foreground mb-3">Anyone with this link can view your session.</p>
+              <p className="text-small text-muted-foreground mb-3">Anyone signed in with this link can view your session and fork their own copy.</p>
               <div className="flex gap-2">
                 <input
                   readOnly
