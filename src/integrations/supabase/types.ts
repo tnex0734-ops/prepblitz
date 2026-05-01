@@ -277,6 +277,8 @@ export type Database = {
           id: string
           mode: string
           score: number | null
+          share_token: string | null
+          shared_with: string[]
           subject_id: string | null
           user_id: string
           xp_earned: number | null
@@ -288,6 +290,8 @@ export type Database = {
           id?: string
           mode?: string
           score?: number | null
+          share_token?: string | null
+          shared_with?: string[]
           subject_id?: string | null
           user_id: string
           xp_earned?: number | null
@@ -299,6 +303,8 @@ export type Database = {
           id?: string
           mode?: string
           score?: number | null
+          share_token?: string | null
+          shared_with?: string[]
           subject_id?: string | null
           user_id?: string
           xp_earned?: number | null
@@ -317,21 +323,30 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          last_studied: string | null
           name: string
+          session_count: number
+          subject_type: string | null
           type: string | null
           user_id: string
         }
         Insert: {
           created_at?: string
           id?: string
+          last_studied?: string | null
           name: string
+          session_count?: number
+          subject_type?: string | null
           type?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
+          last_studied?: string | null
           name?: string
+          session_count?: number
+          subject_type?: string | null
           type?: string | null
           user_id?: string
         }
