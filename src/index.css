@@ -54,12 +54,15 @@
     --sidebar-border: 0 0% 0% / 0.1;
     --sidebar-ring: 347 77% 50%;
 
-    /* Heatmap (light) */
-    --heatmap-0: 350 30% 92%;
+    /* Heatmap (light) — empty cell tinted dusty rose so it stays visible */
+    --heatmap-0: 350 30% 89%;
     --heatmap-1: 347 77% 50% / 0.20;
     --heatmap-2: 347 77% 50% / 0.45;
     --heatmap-3: 347 77% 50% / 0.70;
     --heatmap-4: 347 77% 45%;
+
+    /* Neumorphic shadow tokens — light mode picks up bright top-left highlight */
+    --card-shadow: -4px -4px 10px rgba(255,255,255,0.85), 4px 4px 12px rgba(0,0,0,0.10);
   }
 
   .dark {
@@ -111,6 +114,8 @@
     --heatmap-2: 347 77% 50% / 0.50;
     --heatmap-3: 347 77% 50% / 0.75;
     --heatmap-4: 347 77% 50%;
+
+    --card-shadow: -4px -4px 10px rgba(255,255,255,0.04), 4px 4px 14px rgba(0,0,0,0.55);
   }
 }
 
@@ -233,21 +238,11 @@
     font-feature-settings: "ss01" on;
   }
 
-  /* Neumorphic raised surface (cards) */
+  /* Neumorphic raised surface (cards) — uses theme tokens for both modes */
   .neu-raised {
     background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
-    box-shadow:
-      -3px -3px 8px hsl(var(--foreground) / 0.025),
-      3px 3px 10px hsl(0 0% 0% / 0.18);
-  }
-  .dark .neu-raised {
-    background: 340 20% 8%;
-    background: hsl(340 20% 8%);
-    border: 1px solid hsl(0 0% 100% / 0.04);
-    box-shadow:
-      -3px -3px 8px hsl(0 0% 100% / 0.04),
-      3px 3px 10px hsl(0 0% 0% / 0.55);
+    box-shadow: var(--card-shadow);
   }
 
   /* Neumorphic inset (icon wrappers) */
@@ -277,16 +272,11 @@
     background-attachment: fixed;
   }
 
-  /* Timer styling */
+  /* Timer styling — token-driven so it tracks theme changes */
   .timer-card {
-    background: hsl(340 20% 8%);
-    border: 1px solid hsl(var(--primary) / 0.2);
-    box-shadow: -3px -3px 8px hsl(0 0% 100% / 0.04), 3px 3px 10px hsl(0 0% 0% / 0.55);
-  }
-  :root .timer-card {
-    background: hsl(350 30% 95%);
-    border: 1px solid hsl(var(--primary) / 0.15);
-    box-shadow: -3px -3px 8px hsl(0 0% 100% / 0.85), 3px 3px 10px hsl(0 0% 0% / 0.1);
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--primary) / 0.18);
+    box-shadow: var(--card-shadow);
   }
 
   /* Chat readability — Inter, generous leading, crimson italic h3, hover brighten */
@@ -337,17 +327,13 @@
     font-style: italic;
   }
 
-  /* AI response bubble — distinct background */
+  /* AI response bubble — token-driven so it tracks theme */
   .ai-bubble {
-    background: hsl(340 20% 8% / 0.9);
+    background: hsl(var(--card) / 0.9);
     border: 1px solid hsl(var(--primary) / 0.12);
     border-radius: 12px;
     padding: 12px 16px;
     backdrop-filter: blur(4px);
-  }
-  :root .ai-bubble {
-    background: hsl(350 100% 98%);
-    border: 1px solid hsl(var(--primary) / 0.1);
   }
 
   .scrollbar-hide::-webkit-scrollbar { display: none; }

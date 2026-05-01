@@ -1,12 +1,14 @@
 import { motion } from "framer-motion";
 import { Mic, ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
+import ActiveSessionBanner from "@/components/ActiveSessionBanner";
 import BlitzButton from "@/components/BlitzButton";
 import BlitzCard from "@/components/BlitzCard";
 
 export default function VoiceAssistantPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 md:px-8 py-8 space-y-6">
+      <ActiveSessionBanner toolName="Voice Assistant" />
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <Link to="/tools" className="inline-flex items-center gap-1.5 text-small text-muted-foreground hover:text-foreground transition-colors mb-4">
           <ArrowLeft size={16} strokeWidth={1.5} /> Back to Tools
