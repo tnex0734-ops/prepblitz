@@ -376,9 +376,11 @@ export default function SessionPage() {
           if (extracted) {
             await supabase.from("uploads").update({ extracted_text: extracted }).eq("id", uploadRow.id);
           }
-          // Replace temp tab with real row id
+          // Replace temp tab with real row id; keep local blob URL for in-session preview
+          // (signed URLs sometimes fail to render PDFs inline due to Content-Disposition)
+          const previewUrl = (type === "pdf" || type === "image") ? localUrl : fileUrl;
           setTabs(prev => prev.map(t => t.id === tempId ? {
-            id: uploadRow.id, name: file.name, type, url: fileUrl, content: extracted, loading: false,
+            id: uploadRow.id, name: file.name, type, url: previewUrl, content: extracted, loading: false,
           } : t));
           setActiveTabId(uploadRow.id);
         }
