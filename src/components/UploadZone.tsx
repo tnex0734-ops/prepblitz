@@ -5,25 +5,31 @@ import { cn } from "@/lib/utils";
 
 interface UploadZoneProps {
   onFileSelect: (file: File) => void;
+  onFilesSelect?: (files: File[]) => void;
   accept?: string;
   uploading?: boolean;
   progress?: number;
+  multiple?: boolean;
 }
 
-const UploadZone = ({ onFileSelect, accept = ".pdf,.docx,.txt,.png,.jpg,.jpeg", uploading, progress }: UploadZoneProps) => {
+const UploadZone = ({ onFileSelect, onFilesSelect, accept = ".pdf,.docx,.txt,.png,.jpg,.jpeg", uploading, progress, multiple = true }: UploadZoneProps) => {
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const emit = (files: File[]) => {
+    if (!files.length) return;
+    if (onFilesSelect) onFilesSelect(files);
+    else files.forEach(onFileSelect);
+  };
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     setDragOver(false);
-    const file = e.dataTransfer.files[0];
-    if (file) onFileSelect(file);
-  }, [onFileSelect]);
+    emit(Array.from(e.dataTransfer.files || []));
+  }, [onFileSelect, onFilesSelect]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) onFileSelect(file);
+    emit(Array.from(e.target.files || []));
   };
 
   return (
