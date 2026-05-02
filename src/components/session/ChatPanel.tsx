@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, Mic, Paperclip, Share2, BookOpen, Lightbulb } from "lucide-react";
+import { Send, Mic, Paperclip, Share2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 
 export interface ChatMessage {
