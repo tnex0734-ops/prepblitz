@@ -131,21 +131,7 @@ export default function ChatPanel({
       {/* Input bar */}
       <div className="px-3 pb-3 pt-2 border-t border-border bg-card/40">
         <div className="flex items-end gap-2 border border-border rounded-2xl px-2 py-2 bg-card focus-within:ring-1 focus-within:ring-ring transition-shadow">
-          {/* Mode pill (left) */}
-          <div className="flex items-center rounded-full bg-secondary p-0.5 text-[10px] font-medium shrink-0 self-center">
-            <button
-              onClick={() => onModeChange("fast")}
-              className={`flex items-center gap-1 px-2 py-1 rounded-full transition-colors ${mode === "fast" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-            >
-              <Zap size={10} /> Fast
-            </button>
-            <button
-              onClick={() => onModeChange("deep")}
-              className={`flex items-center gap-1 px-2 py-1 rounded-full transition-colors ${mode === "deep" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-            >
-              <Brain size={10} /> Deep
-            </button>
-          </div>
+          {/* Mode toggle removed */}
 
           <input
             type="text"
