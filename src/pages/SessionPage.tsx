@@ -367,7 +367,7 @@ export default function SessionPage() {
             });
             if (ingestError) throw ingestError;
             if (file.size > OCR_MAX_BYTES) {
-              toast({ title: "File uploaded", description: "OCR is limited to files under 4MB." });
+              toast({ title: "File uploaded", description: "OCR is limited to files under 25MB." });
             }
           } catch (e) { console.error("ingest", e); }
         }
