@@ -54,7 +54,13 @@ serve(async (req) => {
       textContent = await fileData.text();
     } else if (fileType === "pdf" || fileType === "png" || fileType === "jpg" || fileType === "jpeg") {
       // Use Gemini Vision for OCR / PDF extraction
-      const base64 = btoa(String.fromCharCode(...new Uint8Array(await fileData.arrayBuffer())));
+      const bytes = new Uint8Array(await fileData.arrayBuffer());
+      let binary = "";
+      const CHUNK = 8192;
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, Math.min(i + CHUNK, bytes.length))));
+      }
+      const base64 = btoa(binary);
       const mimeType = fileType === "pdf" ? "application/pdf" : `image/${fileType === "jpg" ? "jpeg" : fileType}`;
 
       const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
