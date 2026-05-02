@@ -44,7 +44,7 @@ const UploadZone = ({ onFileSelect, onFilesSelect, accept = ".pdf,.docx,.txt,.pn
         dragOver ? "border-primary/50 bg-primary/5" : "border-border hover:border-primary/30"
       )}
     >
-      <input ref={inputRef} type="file" accept={accept} onChange={handleChange} className="hidden" />
+      <input ref={inputRef} type="file" accept={accept} multiple={multiple} onChange={handleChange} className="hidden" />
       <Upload size={40} strokeWidth={1.5} className="text-muted-foreground mx-auto mb-4" />
       <p className="text-body font-semibold text-foreground mb-1">
         {uploading ? "Uploading..." : "Drop files here"}
