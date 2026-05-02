@@ -13,8 +13,8 @@ export interface ChatMessage {
 interface ChatPanelProps {
   messages: ChatMessage[];
   isLoading: boolean;
-  mode: "fast" | "deep";
-  onModeChange: (m: "fast" | "deep") => void;
+  mode?: "fast" | "deep";
+  onModeChange?: (m: "fast" | "deep") => void;
   onSend: (text: string) => void;
   onAttach: (files: FileList) => void;
   onShare: () => void;
@@ -24,7 +24,7 @@ interface ChatPanelProps {
 const SPECIFY_KEYWORDS = ["simple", "simplify", "eli5", "detailed", "in depth", "elaborate", "brief"];
 
 export default function ChatPanel({
-  messages, isLoading, mode, onModeChange, onSend, onAttach, onShare, onFollowUp,
+  messages, isLoading, onSend, onAttach, onShare, onFollowUp,
 }: ChatPanelProps) {
   const [input, setInput] = useState("");
   const [listening, setListening] = useState(false);
