@@ -12,7 +12,7 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/componen
 import { useActiveSession } from "@/contexts/SessionContext";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
-const OCR_MAX_BYTES = 4 * 1024 * 1024;
+const OCR_MAX_BYTES = 25 * 1024 * 1024;
 
 const WELCOME: ChatMessage = {
   id: "welcome",
