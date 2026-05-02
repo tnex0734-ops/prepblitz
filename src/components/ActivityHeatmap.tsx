@@ -111,9 +111,9 @@ export default function ActivityHeatmap() {
           ))}
         </div>
 
-        <div className="flex gap-[3px]">
+        <div className="flex gap-[3px] max-w-full overflow-x-auto scrollbar-hide">
           {/* Day labels column */}
-          <div className="flex flex-col gap-[3px] mr-1">
+          <div className="flex flex-col gap-[3px] mr-1 shrink-0">
             {dayLabels.map((d, i) => (
               <div key={i} className="w-[14px] h-[10px] flex items-center justify-end">
                 <span className="text-[9px] text-muted-foreground/70 leading-none">{d}</span>
@@ -122,13 +122,13 @@ export default function ActivityHeatmap() {
           </div>
           {/* Weeks */}
           {weeks.map((week, wi) => (
-            <div key={wi} className="flex flex-col gap-[3px]">
+            <div key={wi} className="flex flex-col gap-[3px] shrink-0">
               {week.map((day) => {
                 const isToday = day.date === todayKey;
                 return (
                   <div
                     key={day.date}
-                    className={`w-[10px] h-[10px] rounded-[3px] ${intensityClass(day.count)} ${isToday ? "ring-[1.5px] ring-foreground/80" : ""} hover:ring-1 hover:ring-primary/60 transition-shadow cursor-pointer`}
+                    className={`w-[10px] h-[10px] rounded-[2px] ${intensityClass(day.count)} ${isToday ? "ring-[1.5px] ring-foreground/80" : ""} hover:ring-1 hover:ring-primary/60 transition-shadow cursor-pointer`}
                     title={`${new Date(day.date).toDateString()} · ${day.count} session${day.count !== 1 ? "s" : ""}`}
                   />
                 );
