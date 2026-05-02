@@ -21,7 +21,7 @@ interface ChatPanelProps {
   onFollowUp: (kind: "detail" | "simplify") => void;
 }
 
-const SPECIFY_KEYWORDS = ["simple", "simplify", "eli5", "detailed", "in depth", "elaborate", "brief"];
+
 
 export default function ChatPanel({
   messages, isLoading, onSend, onAttach, onShare, onFollowUp,
