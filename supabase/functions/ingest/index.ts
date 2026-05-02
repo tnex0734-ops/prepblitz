@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { encode as encodeBase64 } from "https://deno.land/std@0.168.0/encoding/base64.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,57 +19,39 @@ function chunkText(text: string, chunkSize = 500, overlap = 50): string[] {
   return chunks;
 }
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-
+async function processFile(opts: {
+  supabase: ReturnType<typeof createClient>;
+  userId: string;
+  filePath: string;
+  fileName: string;
+  lovableKey: string;
+}) {
+  const { supabase, userId, filePath, fileName, lovableKey } = opts;
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
-
-    // Get user from auth
-    const authHeader = req.headers.get("authorization") || "";
-    const token = authHeader.replace("Bearer ", "");
-    const { data: { user } } = await supabase.auth.getUser(token);
-    if (!user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const { data: fileData, error } = await supabase.storage.from("uploads").download(filePath);
+    if (error || !fileData) {
+      console.error("Download failed", error);
+      return;
     }
 
-    const { filePath, fileName } = await req.json();
-
-    // Download file from storage
-    const { data: fileData, error: downloadError } = await supabase.storage.from("uploads").download(filePath);
-    if (downloadError || !fileData) {
-      return new Response(JSON.stringify({ error: "Failed to download file" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    let textContent = "";
     const fileType = fileName.split(".").pop()?.toLowerCase();
+    let textContent = "";
 
-    if (fileType === "txt" || fileType === "md") {
+    if (fileType === "txt" || fileType === "md" || fileType === "docx") {
       textContent = await fileData.text();
     } else if (fileType === "pdf" || fileType === "png" || fileType === "jpg" || fileType === "jpeg") {
-      // Use Gemini Vision for OCR / PDF extraction
-      const bytes = new Uint8Array(await fileData.arrayBuffer());
-      let binary = "";
-      const CHUNK = 8192;
-      for (let i = 0; i < bytes.length; i += CHUNK) {
-        binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, Math.min(i + CHUNK, bytes.length))));
+      const buf = new Uint8Array(await fileData.arrayBuffer());
+      // Cap at ~15MB to stay within edge memory
+      if (buf.byteLength > 15 * 1024 * 1024) {
+        console.error("File too large for OCR:", buf.byteLength);
+        return;
       }
-      const base64 = btoa(binary);
+      const base64 = encodeBase64(buf);
       const mimeType = fileType === "pdf" ? "application/pdf" : `image/${fileType === "jpg" ? "jpeg" : fileType}`;
 
       const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
-          "Content-Type": "application/json",
-        },
+        headers: { Authorization: `Bearer ${lovableKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: "google/gemini-2.5-flash",
           messages: [{
@@ -81,40 +64,62 @@ serve(async (req) => {
         }),
       });
 
-      if (response.ok) {
-        const result = await response.json();
-        textContent = result.choices?.[0]?.message?.content || "";
+      if (!response.ok) {
+        console.error("AI gateway error:", response.status, await response.text());
+        return;
       }
-    } else if (fileType === "docx") {
-      textContent = await fileData.text();
+      const result = await response.json();
+      textContent = result.choices?.[0]?.message?.content || "";
     }
 
-    if (!textContent) {
-      return new Response(JSON.stringify({ error: "Could not extract text from file" }), {
+    if (!textContent) return;
+
+    const chunks = chunkText(textContent);
+    const inserts = chunks.map((content) => ({
+      user_id: userId,
+      content,
+      metadata: { source: fileName, type: fileType },
+    }));
+    const { error: insertError } = await supabase.from("document_chunks").insert(inserts);
+    if (insertError) console.error("Insert error:", insertError);
+    else console.log(`Ingested ${chunks.length} chunks from ${fileName}`);
+  } catch (e) {
+    console.error("Background ingest error:", e);
+  }
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
+
+    const authHeader = req.headers.get("authorization") || "";
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user } } = await supabase.auth.getUser(token);
+    if (!user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { filePath, fileName } = await req.json();
+    if (!filePath || !fileName) {
+      return new Response(JSON.stringify({ error: "filePath and fileName required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Chunk the text
-    const chunks = chunkText(textContent);
-
-    // Store chunks (without embeddings for now — full vector search can be added later)
-    const inserts = chunks.map((content) => ({
-      user_id: user.id,
-      content,
-      metadata: { source: fileName, type: fileType },
+    // @ts-ignore EdgeRuntime is provided by Supabase Edge Runtime
+    EdgeRuntime.waitUntil(processFile({
+      supabase, userId: user.id, filePath, fileName, lovableKey: LOVABLE_API_KEY,
     }));
 
-    const { error: insertError } = await supabase.from("document_chunks").insert(inserts);
-    if (insertError) {
-      console.error("Insert error:", insertError);
-      return new Response(JSON.stringify({ error: "Failed to store chunks" }), {
-        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    return new Response(JSON.stringify({ success: true, chunks: chunks.length }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    return new Response(JSON.stringify({ success: true, status: "processing" }), {
+      status: 202, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
     console.error("ingest error:", e);
