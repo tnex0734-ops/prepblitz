@@ -26,14 +26,20 @@ async function processFile(opts: {
   userId: string;
   filePath: string;
   fileName: string;
+  fileSize?: number;
   lovableKey: string;
 }) {
-  const { supabase, userId, filePath, fileName, lovableKey } = opts;
+  const { supabase, userId, filePath, fileName, fileSize, lovableKey } = opts;
   try {
     const fileType = fileName.split(".").pop()?.toLowerCase();
 
     if (fileType !== "txt" && fileType !== "md" && fileType !== "pdf" && fileType !== "png" && fileType !== "jpg" && fileType !== "jpeg") {
       console.log("Skipping unsupported ingest file type:", fileType);
+      return;
+    }
+
+    if ((fileType === "pdf" || fileType === "png" || fileType === "jpg" || fileType === "jpeg") && typeof fileSize === "number" && fileSize > OCR_MAX_BYTES) {
+      console.error("File too large for OCR:", fileSize);
       return;
     }
 
@@ -114,16 +120,23 @@ serve(async (req) => {
       });
     }
 
-    const { filePath, fileName } = await req.json();
+    const { filePath, fileName, fileSize } = await req.json();
     if (!filePath || !fileName) {
       return new Response(JSON.stringify({ error: "filePath and fileName required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
+    const fileType = fileName.split(".").pop()?.toLowerCase();
+    if ((fileType === "pdf" || fileType === "png" || fileType === "jpg" || fileType === "jpeg") && typeof fileSize === "number" && fileSize > OCR_MAX_BYTES) {
+      return new Response(JSON.stringify({ error: "File is too large for OCR processing" }), {
+        status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // @ts-ignore EdgeRuntime is provided by Supabase Edge Runtime
     EdgeRuntime.waitUntil(processFile({
-      supabase, userId: user.id, filePath, fileName, lovableKey: LOVABLE_API_KEY,
+      supabase, userId: user.id, filePath, fileName, fileSize, lovableKey: LOVABLE_API_KEY,
     }));
 
     return new Response(JSON.stringify({ success: true, status: "processing" }), {
