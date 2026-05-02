@@ -92,22 +92,7 @@ export default function ChatPanel({
                         {msg.content}
                       </ReactMarkdown>
                     </div>
-                    {showFollowUps && (
-                      <div className="flex gap-2 mt-2">
-                        <button
-                          onClick={() => onFollowUp("detail")}
-                          className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/20 text-[11px] text-foreground hover:bg-primary/5 transition-colors"
-                        >
-                          <BookOpen size={11} strokeWidth={1.5} /> Explain in detail
-                        </button>
-                        <button
-                          onClick={() => onFollowUp("simplify")}
-                          className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/20 text-[11px] text-foreground hover:bg-primary/5 transition-colors"
-                        >
-                          <Lightbulb size={11} strokeWidth={1.5} /> Simplify
-                        </button>
-                      </div>
-                    )}
+                    {/* Follow-up suggestions removed */}
                   </div>
                 )}
               </motion.div>
