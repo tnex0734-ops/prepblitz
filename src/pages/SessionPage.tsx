@@ -196,6 +196,18 @@ export default function SessionPage() {
     }
   }, [sessionId, activeTabId]);
 
+  // Consume any files queued by a Tools page
+  useEffect(() => {
+    if (!sessionId || !isOwner) return;
+    if (!hasPendingUploads()) return;
+    const files = consumePendingUploads();
+    if (!files.length) return;
+    const dt = new DataTransfer();
+    files.forEach(f => dt.items.add(f));
+    handleUpload(dt.files);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, isOwner]);
+
   /* -------------------------- Persist chat to history ----------------------- */
   useEffect(() => {
     if (!isOwner) return;
