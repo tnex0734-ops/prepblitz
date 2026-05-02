@@ -110,55 +110,59 @@ export default function ChatPanel({
 
       {/* Input bar */}
       <div className="px-3 pb-3 pt-2 border-t border-border bg-card/40">
-        <div className="flex items-end gap-2 border border-border rounded-2xl px-2 py-2 bg-card focus-within:ring-1 focus-within:ring-ring transition-shadow">
-          {/* Mode toggle removed */}
-
+        <div className="flex flex-col gap-2 border border-border rounded-2xl px-3 py-2 bg-card focus-within:ring-1 focus-within:ring-ring transition-shadow">
+          {/* Row 1: textarea-style input */}
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && submit()}
             placeholder="Ask anything about your document..."
-            className="flex-1 bg-transparent text-small text-foreground placeholder:text-muted-foreground focus:outline-none px-1 self-center"
+            className="w-full bg-transparent text-small text-foreground placeholder:text-muted-foreground focus:outline-none py-1"
           />
 
-          <input
-            ref={fileInput}
-            type="file"
-            multiple
-            className="hidden"
-            accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg"
-            onChange={(e) => e.target.files && onAttach(e.target.files)}
-          />
-          <button
-            onClick={() => fileInput.current?.click()}
-            className="p-1.5 rounded text-muted-foreground hover:text-foreground transition-colors self-center"
-            aria-label="Attach file"
-          >
-            <Paperclip size={16} strokeWidth={1.5} />
-          </button>
-          <button
-            onClick={() => setListening(!listening)}
-            className={`p-1.5 rounded transition-colors self-center ${listening ? "text-destructive" : "text-muted-foreground hover:text-foreground"}`}
-            aria-label="Voice input"
-          >
-            <Mic size={16} strokeWidth={1.5} />
-          </button>
-          <button
-            onClick={onShare}
-            className="p-1.5 rounded text-muted-foreground hover:text-foreground transition-colors self-center"
-            aria-label="Share session"
-          >
-            <Share2 size={16} strokeWidth={1.5} />
-          </button>
-          <button
-            onClick={submit}
-            disabled={!input.trim() || isLoading}
-            className={`p-2 rounded-full transition-colors self-center ${input.trim() && !isLoading ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-secondary text-muted-foreground"}`}
-            aria-label="Send"
-          >
-            <Send size={14} strokeWidth={1.5} />
-          </button>
+          {/* Row 2: actions left + send right */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1">
+              <input
+                ref={fileInput}
+                type="file"
+                multiple
+                className="hidden"
+                accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg"
+                onChange={(e) => e.target.files && onAttach(e.target.files)}
+              />
+              <button
+                onClick={() => fileInput.current?.click()}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                aria-label="Attach file"
+              >
+                <Paperclip size={16} strokeWidth={1.5} />
+              </button>
+              <button
+                onClick={() => setListening(!listening)}
+                className={`p-1.5 rounded-lg transition-colors ${listening ? "text-destructive bg-destructive/10" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`}
+                aria-label="Voice input"
+              >
+                <Mic size={16} strokeWidth={1.5} />
+              </button>
+              <button
+                onClick={onShare}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                aria-label="Share session"
+              >
+                <Share2 size={16} strokeWidth={1.5} />
+              </button>
+            </div>
+            <button
+              onClick={submit}
+              disabled={!input.trim() || isLoading}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors ${input.trim() && !isLoading ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-secondary text-muted-foreground"}`}
+              aria-label="Send"
+            >
+              <Send size={13} strokeWidth={1.5} /> Send
+            </button>
+          </div>
         </div>
       </div>
     </div>
