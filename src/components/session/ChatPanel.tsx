@@ -47,12 +47,7 @@ export default function ChatPanel({
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-4 py-5 space-y-4">
         <AnimatePresence initial={false}>
-          {messages.map((msg, idx) => {
-            const isLast = idx === messages.length - 1;
-            const userPrev = idx > 0 ? messages[idx - 1] : null;
-            const userText = userPrev?.role === "user" ? userPrev.content.toLowerCase() : "";
-            const userSpecified = SPECIFY_KEYWORDS.some(k => userText.includes(k));
-            const showFollowUps = msg.role === "assistant" && msg.id !== "welcome" && isLast && !isLoading && !userSpecified;
+          {messages.map((msg) => {
 
             return (
               <motion.div
