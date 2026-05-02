@@ -12,7 +12,7 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/componen
 import { useActiveSession } from "@/contexts/SessionContext";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
-const OCR_MAX_BYTES = 4 * 1024 * 1024;
+const OCR_MAX_BYTES = 25 * 1024 * 1024;
 
 const WELCOME: ChatMessage = {
   id: "welcome",
@@ -367,7 +367,7 @@ export default function SessionPage() {
             });
             if (ingestError) throw ingestError;
             if (file.size > OCR_MAX_BYTES) {
-              toast({ title: "File uploaded", description: "OCR is limited to files under 4MB." });
+              toast({ title: "File uploaded", description: "OCR is limited to files under 25MB." });
             }
           } catch (e) { console.error("ingest", e); }
         }
