@@ -12,6 +12,7 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/componen
 import { useActiveSession } from "@/contexts/SessionContext";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
+const OCR_MAX_BYTES = 4 * 1024 * 1024;
 
 const WELCOME: ChatMessage = {
   id: "welcome",
@@ -361,16 +362,13 @@ export default function SessionPage() {
           } catch (e) { console.error("docx parse", e); }
         } else if (type === "pdf" || type === "image") {
           try {
-            await supabase.functions.invoke("ingest", {
-              body: { filePath: path, fileName: file.name },
+            const { error: ingestError } = await supabase.functions.invoke("ingest", {
+              body: { filePath: path, fileName: file.name, fileSize: file.size },
             });
-            const { data: chunks } = await supabase
-              .from("document_chunks")
-              .select("content")
-              .eq("user_id", user.id)
-              .order("created_at", { ascending: false })
-              .limit(20);
-            extracted = (chunks || []).map((c: any) => c.content).join("\n\n").slice(0, 8000);
+            if (ingestError) throw ingestError;
+            if (file.size > OCR_MAX_BYTES) {
+              toast({ title: "File uploaded", description: "OCR is limited to files under 4MB." });
+            }
           } catch (e) { console.error("ingest", e); }
         }
 

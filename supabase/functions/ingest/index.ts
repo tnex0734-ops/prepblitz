@@ -7,6 +7,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+const OCR_MAX_BYTES = 4 * 1024 * 1024;
+
 function chunkText(text: string, chunkSize = 500, overlap = 50): string[] {
   const chunks: string[] = [];
   let start = 0;
@@ -24,28 +26,40 @@ async function processFile(opts: {
   userId: string;
   filePath: string;
   fileName: string;
+  fileSize?: number;
   lovableKey: string;
 }) {
-  const { supabase, userId, filePath, fileName, lovableKey } = opts;
+  const { supabase, userId, filePath, fileName, fileSize, lovableKey } = opts;
   try {
+    const fileType = fileName.split(".").pop()?.toLowerCase();
+
+    if (fileType !== "txt" && fileType !== "md" && fileType !== "pdf" && fileType !== "png" && fileType !== "jpg" && fileType !== "jpeg") {
+      console.log("Skipping unsupported ingest file type:", fileType);
+      return;
+    }
+
+    if ((fileType === "pdf" || fileType === "png" || fileType === "jpg" || fileType === "jpeg") && typeof fileSize === "number" && fileSize > OCR_MAX_BYTES) {
+      console.error("File too large for OCR:", fileSize);
+      return;
+    }
+
     const { data: fileData, error } = await supabase.storage.from("uploads").download(filePath);
     if (error || !fileData) {
       console.error("Download failed", error);
       return;
     }
 
-    const fileType = fileName.split(".").pop()?.toLowerCase();
     let textContent = "";
 
-    if (fileType === "txt" || fileType === "md" || fileType === "docx") {
+    if (fileType === "txt" || fileType === "md") {
       textContent = await fileData.text();
     } else if (fileType === "pdf" || fileType === "png" || fileType === "jpg" || fileType === "jpeg") {
-      const buf = new Uint8Array(await fileData.arrayBuffer());
-      // Cap at ~15MB to stay within edge memory
-      if (buf.byteLength > 15 * 1024 * 1024) {
-        console.error("File too large for OCR:", buf.byteLength);
+      if (fileData.size > OCR_MAX_BYTES) {
+        console.error("File too large for OCR:", fileData.size);
         return;
       }
+
+      const buf = new Uint8Array(await fileData.arrayBuffer());
       const base64 = encodeBase64(buf);
       const mimeType = fileType === "pdf" ? "application/pdf" : `image/${fileType === "jpg" ? "jpeg" : fileType}`;
 
@@ -106,16 +120,23 @@ serve(async (req) => {
       });
     }
 
-    const { filePath, fileName } = await req.json();
+    const { filePath, fileName, fileSize } = await req.json();
     if (!filePath || !fileName) {
       return new Response(JSON.stringify({ error: "filePath and fileName required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
+    const fileType = fileName.split(".").pop()?.toLowerCase();
+    if ((fileType === "pdf" || fileType === "png" || fileType === "jpg" || fileType === "jpeg") && typeof fileSize === "number" && fileSize > OCR_MAX_BYTES) {
+      return new Response(JSON.stringify({ error: "File is too large for OCR processing" }), {
+        status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // @ts-ignore EdgeRuntime is provided by Supabase Edge Runtime
     EdgeRuntime.waitUntil(processFile({
-      supabase, userId: user.id, filePath, fileName, lovableKey: LOVABLE_API_KEY,
+      supabase, userId: user.id, filePath, fileName, fileSize, lovableKey: LOVABLE_API_KEY,
     }));
 
     return new Response(JSON.stringify({ success: true, status: "processing" }), {
