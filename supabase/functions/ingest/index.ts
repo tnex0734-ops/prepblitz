@@ -7,7 +7,10 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const OCR_MAX_BYTES = 4 * 1024 * 1024;
+// Hard ceiling to protect the worker. Files under this go through inline base64.
+// Files larger than INLINE_MAX but under HARD_MAX are sent to the AI gateway via signed URL.
+const INLINE_MAX_BYTES = 3 * 1024 * 1024;   // 3MB - safe for in-memory base64
+const HARD_MAX_BYTES = 25 * 1024 * 1024;    // 25MB - absolute upper bound
 
 function chunkText(text: string, chunkSize = 500, overlap = 50): string[] {
   const chunks: string[] = [];
@@ -38,30 +41,40 @@ async function processFile(opts: {
       return;
     }
 
-    if ((fileType === "pdf" || fileType === "png" || fileType === "jpg" || fileType === "jpeg") && typeof fileSize === "number" && fileSize > OCR_MAX_BYTES) {
-      console.error("File too large for OCR:", fileSize);
-      return;
-    }
-
-    const { data: fileData, error } = await supabase.storage.from("uploads").download(filePath);
-    if (error || !fileData) {
-      console.error("Download failed", error);
-      return;
-    }
-
     let textContent = "";
 
     if (fileType === "txt" || fileType === "md") {
-      textContent = await fileData.text();
-    } else if (fileType === "pdf" || fileType === "png" || fileType === "jpg" || fileType === "jpeg") {
-      if (fileData.size > OCR_MAX_BYTES) {
-        console.error("File too large for OCR:", fileData.size);
+      const { data: fileData, error } = await supabase.storage.from("uploads").download(filePath);
+      if (error || !fileData) {
+        console.error("Download failed", error);
         return;
       }
-
-      const buf = new Uint8Array(await fileData.arrayBuffer());
-      const base64 = encodeBase64(buf);
+      textContent = await fileData.text();
+    } else {
       const mimeType = fileType === "pdf" ? "application/pdf" : `image/${fileType === "jpg" ? "jpeg" : fileType}`;
+      const useSignedUrl = typeof fileSize === "number" && fileSize > INLINE_MAX_BYTES;
+
+      let imageUrl: string;
+      if (useSignedUrl) {
+        // Avoid loading the file into worker memory - hand the AI gateway a signed URL.
+        const { data: signed, error: signErr } = await supabase.storage
+          .from("uploads")
+          .createSignedUrl(filePath, 60 * 10);
+        if (signErr || !signed?.signedUrl) {
+          console.error("Signed URL failed", signErr);
+          return;
+        }
+        imageUrl = signed.signedUrl;
+      } else {
+        const { data: fileData, error } = await supabase.storage.from("uploads").download(filePath);
+        if (error || !fileData) {
+          console.error("Download failed", error);
+          return;
+        }
+        const buf = new Uint8Array(await fileData.arrayBuffer());
+        const base64 = encodeBase64(buf);
+        imageUrl = `data:${mimeType};base64,${base64}`;
+      }
 
       const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
@@ -72,7 +85,7 @@ async function processFile(opts: {
             role: "user",
             content: [
               { type: "text", text: "Extract ALL text content from this document. Include all text, headings, formulas, dates, names, and key terms. Return the raw text content only, no commentary." },
-              { type: "image_url", image_url: { url: `data:${mimeType};base64,${base64}` } },
+              { type: "image_url", image_url: { url: imageUrl } },
             ],
           }],
         }),
@@ -128,8 +141,8 @@ serve(async (req) => {
     }
 
     const fileType = fileName.split(".").pop()?.toLowerCase();
-    if ((fileType === "pdf" || fileType === "png" || fileType === "jpg" || fileType === "jpeg") && typeof fileSize === "number" && fileSize > OCR_MAX_BYTES) {
-      return new Response(JSON.stringify({ error: "File is too large for OCR processing" }), {
+    if ((fileType === "pdf" || fileType === "png" || fileType === "jpg" || fileType === "jpeg") && typeof fileSize === "number" && fileSize > HARD_MAX_BYTES) {
+      return new Response(JSON.stringify({ error: "File exceeds 25MB limit" }), {
         status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
