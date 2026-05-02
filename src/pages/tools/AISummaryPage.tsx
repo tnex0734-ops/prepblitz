@@ -1,12 +1,14 @@
 import { motion } from "framer-motion";
 import { FileText, ArrowLeft, Upload, Sparkles } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { setPendingUploads } from "@/lib/pendingUploads";
 import ActiveSessionBanner from "@/components/ActiveSessionBanner";
 import BlitzButton from "@/components/BlitzButton";
 import BlitzCard from "@/components/BlitzCard";
 import UploadZone from "@/components/UploadZone";
 
 export default function AISummaryPage() {
+  const navigate = useNavigate();
   return (
     <div className="max-w-3xl mx-auto px-4 md:px-8 py-8 space-y-6">
       <ActiveSessionBanner toolName="AI Summary" />
@@ -26,7 +28,7 @@ export default function AISummaryPage() {
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
         <BlitzCard>
           <h3 className="text-heading font-semibold text-foreground mb-4">Upload Content</h3>
-          <UploadZone onFileSelect={(file) => console.log("File selected:", file.name)} />
+          <UploadZone onFileSelect={(file) => { setPendingUploads([file]); navigate("/session"); }} onFilesSelect={(files) => { setPendingUploads(files); navigate("/session"); }} />
         </BlitzCard>
       </motion.div>
 

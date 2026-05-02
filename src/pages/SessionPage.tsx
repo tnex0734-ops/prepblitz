@@ -10,6 +10,7 @@ import ChatPanel, { ChatMessage } from "@/components/session/ChatPanel";
 import { toast } from "@/hooks/use-toast";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { useActiveSession } from "@/contexts/SessionContext";
+import { consumePendingUploads, hasPendingUploads } from "@/lib/pendingUploads";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 const OCR_MAX_BYTES = 25 * 1024 * 1024;
@@ -195,6 +196,18 @@ export default function SessionPage() {
     }
   }, [sessionId, activeTabId]);
 
+  // Consume any files queued by a Tools page
+  useEffect(() => {
+    if (!sessionId || !isOwner) return;
+    if (!hasPendingUploads()) return;
+    const files = consumePendingUploads();
+    if (!files.length) return;
+    const dt = new DataTransfer();
+    files.forEach(f => dt.items.add(f));
+    handleUpload(dt.files);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, isOwner]);
+
   /* -------------------------- Persist chat to history ----------------------- */
   useEffect(() => {
     if (!isOwner) return;
@@ -376,9 +389,11 @@ export default function SessionPage() {
           if (extracted) {
             await supabase.from("uploads").update({ extracted_text: extracted }).eq("id", uploadRow.id);
           }
-          // Replace temp tab with real row id
+          // Replace temp tab with real row id; keep local blob URL for in-session preview
+          // (signed URLs sometimes fail to render PDFs inline due to Content-Disposition)
+          const previewUrl = (type === "pdf" || type === "image") ? localUrl : fileUrl;
           setTabs(prev => prev.map(t => t.id === tempId ? {
-            id: uploadRow.id, name: file.name, type, url: fileUrl, content: extracted, loading: false,
+            id: uploadRow.id, name: file.name, type, url: previewUrl, content: extracted, loading: false,
           } : t));
           setActiveTabId(uploadRow.id);
         }

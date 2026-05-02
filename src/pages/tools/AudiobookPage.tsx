@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { Headphones, ArrowLeft, Sparkles, BookOpen, RotateCcw } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { setPendingUploads } from "@/lib/pendingUploads";
 import ActiveSessionBanner from "@/components/ActiveSessionBanner";
 import BlitzButton from "@/components/BlitzButton";
 import BlitzCard from "@/components/BlitzCard";
@@ -8,6 +9,7 @@ import UploadZone from "@/components/UploadZone";
 import { useState } from "react";
 
 export default function AudiobookPage() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState<"new" | "revise">("new");
 
   return (
@@ -53,7 +55,7 @@ export default function AudiobookPage() {
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
             <BlitzCard>
               <h3 className="text-heading font-semibold text-foreground mb-4">Upload Content</h3>
-              <UploadZone onFileSelect={(file) => console.log("File selected:", file.name)} />
+              <UploadZone onFileSelect={(file) => { setPendingUploads([file]); navigate("/session"); }} onFilesSelect={(files) => { setPendingUploads(files); navigate("/session"); }} />
             </BlitzCard>
           </motion.div>
 
