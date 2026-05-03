@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Plus, FileText, Image as ImageIcon, FileType, Upload, Loader2 } from "lucide-react";
+import PDFViewer from "./PDFViewer";
 
 export interface DocTab {
   id: string;
