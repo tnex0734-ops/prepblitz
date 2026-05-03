@@ -341,7 +341,12 @@ export default function SessionPage() {
       return;
     }
 
-    for (const file of Array.from(files).slice(0, 8)) {
+    const incoming = Array.from(files);
+    const slotsLeft = Math.max(0, 8 - tabs.length);
+    if (incoming.length > slotsLeft) {
+      toast({ title: "Maximum 8 files open", description: "Close a tab to add more." });
+    }
+    for (const file of incoming.slice(0, slotsLeft)) {
       const tempId = `tmp-${Date.now()}-${file.name}`;
       const type = detectType(file.name);
       const localUrl = URL.createObjectURL(file);
