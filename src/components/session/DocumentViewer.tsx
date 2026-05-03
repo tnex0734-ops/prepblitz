@@ -158,21 +158,13 @@ function DocContent({ tab }: { tab: DocTab }) {
   }
 
   if (tab.type === "pdf") {
-    // Use #toolbar=1&view=FitH to encourage inline rendering across browsers
-    const pdfSrc = `${tab.url}${tab.url.includes("#") ? "&" : "#"}toolbar=1&view=FitH`;
     return (
-      <div className="h-full flex flex-col bg-neutral-900">
-        <object data={pdfSrc} type="application/pdf" className="flex-1 w-full">
-          <embed src={pdfSrc} type="application/pdf" className="w-full h-full" />
-          <div className="p-6 text-center text-small text-muted-foreground">
-            Can't preview this PDF inline.{" "}
-            <a href={tab.url} target="_blank" rel="noreferrer" className="text-primary underline">
-              Open in new tab
-            </a>
-          </div>
-        </object>
+      <div className="h-full flex flex-col">
+        <div className="flex-1 min-h-0">
+          <PDFViewer fileUrl={tab.url} fileName={tab.name} />
+        </div>
         {tab.content && (
-          <details className="border-t border-border bg-card max-h-40 overflow-auto">
+          <details className="border-t border-border bg-card max-h-40 overflow-auto shrink-0">
             <summary className="px-3 py-2 text-[11px] uppercase tracking-wider text-muted-foreground cursor-pointer">
               Extracted text
             </summary>
