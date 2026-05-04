@@ -144,10 +144,10 @@ export default function HomeDashboard() {
         {/* HEADER */}
         <header className="h-14 shrink-0 flex items-center justify-between">
           <div>
-            <h1 className="text-[26px] md:text-[28px] leading-none font-display font-black tracking-tighter text-foreground px-0 mx-0">
+            <h1 className="text-[26px] md:text-[28px] leading-[1.15] font-display font-black tracking-tight text-foreground">
               {getGreeting()}, <span className="text-primary italic">{userName}</span>
             </h1>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Ready to Blitz?</p>
+            <p className="text-[12px] text-muted-foreground mt-1.5 tracking-wide">Ready to Blitz?</p>
           </div>
           <button
             onClick={() => setShowFriends(true)}
@@ -217,10 +217,10 @@ export default function HomeDashboard() {
             <div className="neu-raised rounded-2xl p-5 relative overflow-hidden flex flex-col justify-between min-h-[180px]">
               <span className="ghost-text right-4 bottom-0 text-foreground">GO</span>
               <div className="relative z-10">
-                <h2 className="text-[22px] leading-tight font-display font-black tracking-tighter text-foreground">
+                <h2 className="text-[22px] leading-[1.2] font-display font-black tracking-tight text-foreground">
                   Start a New Session
                 </h2>
-                <p className="text-small text-muted-foreground mt-1">Upload content, enter a topic, or ask anything.</p>
+                <p className="text-small text-muted-foreground mt-2 leading-relaxed">Upload content, enter a topic, or ask anything.</p>
               </div>
               <motion.div
                 animate={{ scale: [1, 1.015, 1] }}
@@ -244,8 +244,8 @@ export default function HomeDashboard() {
               />
               <div className="relative z-10 flex items-center justify-between mb-3 gap-3 shrink-0">
                 <div>
-                  <h2 className="text-[20px] leading-tight font-display font-black tracking-tighter text-foreground">Your Subjects</h2>
-                  <p className="text-[11px] text-muted-foreground">Track topics you're learning.</p>
+                  <h2 className="text-[20px] leading-[1.2] font-display font-black tracking-tight text-foreground">Your Subjects</h2>
+                  <p className="text-[12px] text-muted-foreground mt-1 tracking-wide">Track topics you're learning.</p>
                 </div>
                 <BlitzButton size="sm" onClick={() => setShowInput(true)} className="shrink-0">
                   <Plus size={14} strokeWidth={1.5} /> Add Subject
@@ -326,14 +326,14 @@ export default function HomeDashboard() {
                             </div>
                           )}
                           <div className="flex items-center gap-2 pr-6">
-                            <p className="text-[15px] font-semibold text-foreground truncate">{sub.name}</p>
+                            <p className="text-[15px] leading-snug font-semibold text-foreground truncate">{sub.name}</p>
                           </div>
                           {sub.subject_type && (
-                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-primary/15 text-primary text-[9px] font-semibold uppercase tracking-wider">
+                            <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-semibold uppercase tracking-wider">
                               {sub.subject_type}
                             </span>
                           )}
-                          <p className="text-[10px] text-muted-foreground mt-1.5">
+                          <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
                             {sub.session_count || 0} sessions · {lastLabel}
                           </p>
                         </div>
