@@ -326,14 +326,14 @@ export default function HomeDashboard() {
                             </div>
                           )}
                           <div className="flex items-center gap-2 pr-6">
-                            <p className="text-[15px] font-semibold text-foreground truncate">{sub.name}</p>
+                            <p className="text-[15px] leading-snug font-semibold text-foreground truncate">{sub.name}</p>
                           </div>
                           {sub.subject_type && (
-                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-primary/15 text-primary text-[9px] font-semibold uppercase tracking-wider">
+                            <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-semibold uppercase tracking-wider">
                               {sub.subject_type}
                             </span>
                           )}
-                          <p className="text-[10px] text-muted-foreground mt-1.5">
+                          <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
                             {sub.session_count || 0} sessions · {lastLabel}
                           </p>
                         </div>
