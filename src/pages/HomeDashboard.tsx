@@ -144,10 +144,10 @@ export default function HomeDashboard() {
         {/* HEADER */}
         <header className="h-14 shrink-0 flex items-center justify-between">
           <div>
-            <h1 className="text-[26px] md:text-[28px] leading-none font-display font-black tracking-tighter text-foreground px-0 mx-0">
+            <h1 className="text-[26px] md:text-[28px] leading-[1.15] font-display font-black tracking-tight text-foreground">
               {getGreeting()}, <span className="text-primary italic">{userName}</span>
             </h1>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Ready to Blitz?</p>
+            <p className="text-[12px] text-muted-foreground mt-1.5 tracking-wide">Ready to Blitz?</p>
           </div>
           <button
             onClick={() => setShowFriends(true)}
