@@ -244,8 +244,8 @@ export default function HomeDashboard() {
               />
               <div className="relative z-10 flex items-center justify-between mb-3 gap-3 shrink-0">
                 <div>
-                  <h2 className="text-[20px] leading-tight font-display font-black tracking-tighter text-foreground">Your Subjects</h2>
-                  <p className="text-[11px] text-muted-foreground">Track topics you're learning.</p>
+                  <h2 className="text-[20px] leading-[1.2] font-display font-black tracking-tight text-foreground">Your Subjects</h2>
+                  <p className="text-[12px] text-muted-foreground mt-1 tracking-wide">Track topics you're learning.</p>
                 </div>
                 <BlitzButton size="sm" onClick={() => setShowInput(true)} className="shrink-0">
                   <Plus size={14} strokeWidth={1.5} /> Add Subject
