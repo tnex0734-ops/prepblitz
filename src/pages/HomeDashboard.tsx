@@ -217,10 +217,10 @@ export default function HomeDashboard() {
             <div className="neu-raised rounded-2xl p-5 relative overflow-hidden flex flex-col justify-between min-h-[180px]">
               <span className="ghost-text right-4 bottom-0 text-foreground">GO</span>
               <div className="relative z-10">
-                <h2 className="text-[22px] leading-tight font-display font-black tracking-tighter text-foreground">
+                <h2 className="text-[22px] leading-[1.2] font-display font-black tracking-tight text-foreground">
                   Start a New Session
                 </h2>
-                <p className="text-small text-muted-foreground mt-1">Upload content, enter a topic, or ask anything.</p>
+                <p className="text-small text-muted-foreground mt-2 leading-relaxed">Upload content, enter a topic, or ask anything.</p>
               </div>
               <motion.div
                 animate={{ scale: [1, 1.015, 1] }}
