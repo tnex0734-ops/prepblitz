@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send, Mic, Paperclip, Share2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import VoiceOverlay from "./VoiceOverlay";
 
 export interface ChatMessage {
   id: string;
