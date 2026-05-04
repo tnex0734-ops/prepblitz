@@ -166,6 +166,11 @@ export default function ChatPanel({
           </div>
         </div>
       </div>
+      <VoiceOverlay
+        open={listening}
+        onClose={() => setListening(false)}
+        onSubmit={(text) => onSend(text)}
+      />
     </div>
   );
 }
