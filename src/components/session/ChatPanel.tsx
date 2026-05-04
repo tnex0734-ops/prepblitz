@@ -141,8 +141,8 @@ export default function ChatPanel({
                 <Paperclip size={16} strokeWidth={1.5} />
               </button>
               <button
-                onClick={() => setListening(!listening)}
-                className={`p-1.5 rounded-lg transition-colors ${listening ? "text-destructive bg-destructive/10" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`}
+                onClick={() => setListening(true)}
+                className={`p-1.5 rounded-lg transition-colors ${listening ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`}
                 aria-label="Voice input"
               >
                 <Mic size={16} strokeWidth={1.5} />
