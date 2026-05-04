@@ -93,42 +93,42 @@ export default function ActivityHeatmap() {
   }
 
   return (
-    <div className="neu-raised rounded-2xl p-4 h-full flex flex-col overflow-hidden">
-      <div className="flex items-center justify-between mb-3 shrink-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+    <div className="neu-raised rounded-2xl p-5 h-full flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between mb-4 shrink-0">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground/80">
           Activity
         </p>
-        <p className="text-[10px] text-muted-foreground">Last 24 weeks</p>
+        <p className="text-[11px] text-muted-foreground">Last 24 weeks</p>
       </div>
 
       <div className="flex-1 flex flex-col justify-center min-h-0 overflow-hidden">
         {/* Month labels */}
-        <div className="flex gap-[3px] ml-5 mb-1">
+        <div className="flex gap-[4px] ml-7 mb-1.5">
           {monthRow.map((m, i) => (
-            <div key={i} className="w-[10px] text-[9px] text-muted-foreground/70 leading-none">
+            <div key={i} className="w-[16px] text-[11px] font-medium text-foreground/70 leading-none">
               {m || ""}
             </div>
           ))}
         </div>
 
-        <div className="flex gap-[3px] max-w-full overflow-x-auto scrollbar-hide">
+        <div className="flex gap-[4px] max-w-full overflow-x-auto scrollbar-hide">
           {/* Day labels column */}
-          <div className="flex flex-col gap-[3px] mr-1 shrink-0">
+          <div className="flex flex-col gap-[4px] mr-1.5 shrink-0">
             {dayLabels.map((d, i) => (
-              <div key={i} className="w-[14px] h-[10px] flex items-center justify-end">
-                <span className="text-[9px] text-muted-foreground/70 leading-none">{d}</span>
+              <div key={i} className="w-[20px] h-[16px] flex items-center justify-end">
+                <span className="text-[11px] font-medium text-foreground/70 leading-none">{d}</span>
               </div>
             ))}
           </div>
           {/* Weeks */}
           {weeks.map((week, wi) => (
-            <div key={wi} className="flex flex-col gap-[3px] shrink-0">
+            <div key={wi} className="flex flex-col gap-[4px] shrink-0">
               {week.map((day) => {
                 const isToday = day.date === todayKey;
                 return (
                   <div
                     key={day.date}
-                    className={`w-[10px] h-[10px] rounded-[2px] ${intensityClass(day.count)} ${isToday ? "ring-[1.5px] ring-foreground/80" : ""} hover:ring-1 hover:ring-primary/60 transition-shadow cursor-pointer`}
+                    className={`w-[16px] h-[16px] rounded-[3px] ${intensityClass(day.count)} ${isToday ? "ring-[1.5px] ring-foreground/80" : ""} hover:ring-1 hover:ring-primary/60 transition-shadow cursor-pointer`}
                     title={`${new Date(day.date).toDateString()} · ${day.count} session${day.count !== 1 ? "s" : ""}`}
                   />
                 );
@@ -139,14 +139,14 @@ export default function ActivityHeatmap() {
       </div>
 
       {/* Legend */}
-      <div className="flex items-center justify-end gap-1.5 mt-2 shrink-0">
-        <span className="text-[9px] text-muted-foreground">Less</span>
-        <div className="w-[10px] h-[10px] rounded-[3px] bg-heatmap-0" />
-        <div className="w-[10px] h-[10px] rounded-[3px] bg-heatmap-1" />
-        <div className="w-[10px] h-[10px] rounded-[3px] bg-heatmap-2" />
-        <div className="w-[10px] h-[10px] rounded-[3px] bg-heatmap-3" />
-        <div className="w-[10px] h-[10px] rounded-[3px] bg-heatmap-4" />
-        <span className="text-[9px] text-muted-foreground">More</span>
+      <div className="flex items-center justify-end gap-1.5 mt-3 shrink-0">
+        <span className="text-[11px] text-muted-foreground">Less</span>
+        <div className="w-[12px] h-[12px] rounded-[3px] bg-heatmap-0" />
+        <div className="w-[12px] h-[12px] rounded-[3px] bg-heatmap-1" />
+        <div className="w-[12px] h-[12px] rounded-[3px] bg-heatmap-2" />
+        <div className="w-[12px] h-[12px] rounded-[3px] bg-heatmap-3" />
+        <div className="w-[12px] h-[12px] rounded-[3px] bg-heatmap-4" />
+        <span className="text-[11px] text-muted-foreground">More</span>
       </div>
     </div>
   );

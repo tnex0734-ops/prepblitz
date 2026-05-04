@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send, Mic, Paperclip, Share2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import VoiceOverlay from "./VoiceOverlay";
 
 export interface ChatMessage {
   id: string;
@@ -140,8 +141,8 @@ export default function ChatPanel({
                 <Paperclip size={16} strokeWidth={1.5} />
               </button>
               <button
-                onClick={() => setListening(!listening)}
-                className={`p-1.5 rounded-lg transition-colors ${listening ? "text-destructive bg-destructive/10" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`}
+                onClick={() => setListening(true)}
+                className={`p-1.5 rounded-lg transition-colors ${listening ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`}
                 aria-label="Voice input"
               >
                 <Mic size={16} strokeWidth={1.5} />
@@ -165,6 +166,11 @@ export default function ChatPanel({
           </div>
         </div>
       </div>
+      <VoiceOverlay
+        open={listening}
+        onClose={() => setListening(false)}
+        onSubmit={(text) => onSend(text)}
+      />
     </div>
   );
 }
