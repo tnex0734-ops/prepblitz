@@ -103,32 +103,45 @@ export default function ActivityHeatmap() {
 
       <div className="flex-1 flex flex-col justify-center min-h-0 overflow-hidden">
         {/* Month labels */}
-        <div className="flex gap-[4px] ml-7 mb-1.5">
+        <div
+          className="grid mb-1.5"
+          style={{
+            gridTemplateColumns: `20px repeat(${weeks.length}, minmax(0, 1fr))`,
+            columnGap: "4px",
+          }}
+        >
+          <div />
           {monthRow.map((m, i) => (
-            <div key={i} className="w-[16px] text-[11px] font-medium text-foreground/70 leading-none">
+            <div key={i} className="text-[11px] font-medium text-foreground/70 leading-none truncate">
               {m || ""}
             </div>
           ))}
         </div>
 
-        <div className="flex gap-[4px] max-w-full overflow-x-auto scrollbar-hide">
+        <div
+          className="grid w-full"
+          style={{
+            gridTemplateColumns: `20px repeat(${weeks.length}, minmax(0, 1fr))`,
+            columnGap: "4px",
+          }}
+        >
           {/* Day labels column */}
-          <div className="flex flex-col gap-[4px] mr-1.5 shrink-0">
+          <div className="flex flex-col gap-[4px]">
             {dayLabels.map((d, i) => (
-              <div key={i} className="w-[20px] h-[16px] flex items-center justify-end">
+              <div key={i} className="aspect-square flex items-center justify-end">
                 <span className="text-[11px] font-medium text-foreground/70 leading-none">{d}</span>
               </div>
             ))}
           </div>
           {/* Weeks */}
           {weeks.map((week, wi) => (
-            <div key={wi} className="flex flex-col gap-[4px] shrink-0">
+            <div key={wi} className="flex flex-col gap-[4px] min-w-0">
               {week.map((day) => {
                 const isToday = day.date === todayKey;
                 return (
                   <div
                     key={day.date}
-                    className={`w-[16px] h-[16px] rounded-[3px] ${intensityClass(day.count)} ${isToday ? "ring-[1.5px] ring-foreground/80" : ""} hover:ring-1 hover:ring-primary/60 transition-shadow cursor-pointer`}
+                    className={`w-full aspect-square rounded-[3px] ${intensityClass(day.count)} ${isToday ? "ring-[1.5px] ring-foreground/80" : ""} hover:ring-1 hover:ring-primary/60 transition-shadow cursor-pointer`}
                     title={`${new Date(day.date).toDateString()} · ${day.count} session${day.count !== 1 ? "s" : ""}`}
                   />
                 );
