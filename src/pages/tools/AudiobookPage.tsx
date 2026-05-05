@@ -1,94 +1,107 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Headphones, ArrowLeft, Sparkles, BookOpen, RotateCcw } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
-import { setPendingUploads } from "@/lib/pendingUploads";
-import ActiveSessionBanner from "@/components/ActiveSessionBanner";
-import BlitzButton from "@/components/BlitzButton";
-import BlitzCard from "@/components/BlitzCard";
-import UploadZone from "@/components/UploadZone";
-import { useState } from "react";
+import { Headphones, Play, Pause, Square, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
+import ToolWorkspace from "@/components/tools/ToolWorkspace";
+import ToolInput from "@/components/tools/ToolInput";
+
+const SPEEDS = [0.75, 1, 1.25, 1.5];
 
 export default function AudiobookPage() {
-  const navigate = useNavigate();
-  const [tab, setTab] = useState<"new" | "revise">("new");
+  const [source, setSource] = useState<{ text: string; name: string }>({ text: "", name: "" });
+  const [script, setScript] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [utter, setUtter] = useState<SpeechSynthesisUtterance | null>(null);
+
+  useEffect(() => () => { window.speechSynthesis?.cancel(); }, []);
+
+  const generate = async () => {
+    if (!source.text) return;
+    setLoading(true); setScript("");
+    try {
+      const isTopic = source.name === "topic";
+      const { data, error } = await supabase.functions.invoke("tool-generate", {
+        body: { tool: "script", content: isTopic ? "" : source.text, topic: isTopic ? source.text : undefined },
+      });
+      if (error) throw error;
+      const out = (data as any)?.output || "";
+      if (!out) throw new Error("Empty response");
+      setScript(out);
+    } catch (e: any) {
+      toast({ title: "Generation failed", description: e.message, variant: "destructive" });
+    }
+    setLoading(false);
+  };
+
+  const play = () => {
+    if (paused && utter) { window.speechSynthesis.resume(); setPaused(false); setPlaying(true); return; }
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(script);
+    u.rate = speed;
+    u.onend = () => { setPlaying(false); setPaused(false); };
+    u.onerror = () => { setPlaying(false); setPaused(false); };
+    setUtter(u);
+    window.speechSynthesis.speak(u);
+    setPlaying(true); setPaused(false);
+  };
+  const pause = () => { window.speechSynthesis.pause(); setPaused(true); setPlaying(false); };
+  const stop = () => { window.speechSynthesis.cancel(); setPlaying(false); setPaused(false); };
+
+  const status = loading ? "generating" : script ? "complete" : "idle";
 
   return (
-    <div className="max-w-3xl mx-auto px-4 md:px-8 py-8 space-y-6">
-      <ActiveSessionBanner toolName="Audiobook" />
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <Link to="/tools" className="inline-flex items-center gap-1.5 text-small text-muted-foreground hover:text-foreground transition-colors mb-4">
-          <ArrowLeft size={16} strokeWidth={1.5} /> Back to Tools
-        </Link>
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <Headphones size={20} strokeWidth={1.5} className="text-primary" />
+    <ToolWorkspace icon={Headphones} name="Audiobook" description="AI-narrated study scripts you can listen to." status={status}>
+      <ToolInput onReady={(text, name) => setSource({ text, name })} onGenerate={generate} isGenerating={loading} hasOutput={!!script} generateLabel="Generate Script" />
+
+      {loading && <div className="h-32 rounded-2xl bg-muted animate-pulse" />}
+
+      {script && !loading && (
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-primary/10 bg-card p-6 space-y-4">
+          {/* Player */}
+          <div className="flex items-center gap-3">
+            {!playing ? (
+              <button onClick={play} className="w-12 h-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:brightness-110">
+                <Play size={20} strokeWidth={2} className="ml-0.5" />
+              </button>
+            ) : (
+              <button onClick={pause} className="w-12 h-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:brightness-110">
+                <Pause size={20} strokeWidth={2} />
+              </button>
+            )}
+            <button onClick={stop} className="w-10 h-10 rounded-full border border-border hover:border-primary/30 flex items-center justify-center">
+              <Square size={14} strokeWidth={2} />
+            </button>
+            <div className="flex gap-1 ml-auto">
+              {SPEEDS.map(s => (
+                <button key={s} onClick={() => setSpeed(s)} className={`text-[11px] px-2.5 py-1.5 rounded-lg border ${speed === s ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
+                  {s}×
+                </button>
+              ))}
+            </div>
           </div>
-          <h1 className="text-display-m text-foreground">Audiobook</h1>
-        </div>
-        <p className="text-body text-muted-foreground">Listen to your study material on the go.</p>
-      </motion.div>
 
-      {/* Tab Switcher */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-        <div className="flex gap-1 bg-secondary rounded-xl p-1">
-          <button
-            onClick={() => setTab("new")}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-small font-medium transition-colors ${
-              tab === "new" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <BookOpen size={16} strokeWidth={1.5} /> New Content
-          </button>
-          <button
-            onClick={() => setTab("revise")}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-small font-medium transition-colors ${
-              tab === "revise" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <RotateCcw size={16} strokeWidth={1.5} /> Revise Previous
-          </button>
-        </div>
-      </motion.div>
+          {/* Animated waveform when playing */}
+          <div className="flex items-end justify-center gap-1 h-8">
+            {Array.from({ length: 24 }).map((_, i) => (
+              <motion.div key={i} className="w-1 bg-primary/60 rounded-full"
+                animate={playing ? { height: ["20%", "100%", "30%"] } : { height: "20%" }}
+                transition={{ duration: 0.8, repeat: playing ? Infinity : 0, delay: i * 0.05, ease: "easeInOut" }}
+              />
+            ))}
+          </div>
 
-      {tab === "new" ? (
-        <>
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-            <BlitzCard>
-              <h3 className="text-heading font-semibold text-foreground mb-4">Upload Content</h3>
-              <UploadZone onFileSelect={(file) => { setPendingUploads([file]); navigate("/session"); }} onFilesSelect={(files) => { setPendingUploads(files); navigate("/session"); }} />
-            </BlitzCard>
-          </motion.div>
+          {/* Script */}
+          <div className="max-h-72 overflow-y-auto text-[14px] leading-[1.7] text-foreground/90 border-t border-border pt-4">
+            {script.split(/\n+/).map((p, i) => <p key={i} className="mb-3">{p}</p>)}
+          </div>
 
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-            <BlitzCard>
-              <h3 className="text-heading font-semibold text-foreground mb-4">Or Enter a Topic</h3>
-              <div className="flex gap-3">
-                <input
-                  type="text"
-                  placeholder="e.g. Electromagnetic Waves, Periodic Table..."
-                  className="flex-1 bg-secondary border border-border rounded-lg px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
-                />
-                <BlitzButton>
-                  <Sparkles size={16} strokeWidth={1.5} /> Generate Audio
-                </BlitzButton>
-              </div>
-            </BlitzCard>
-          </motion.div>
-        </>
-      ) : (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          <BlitzCard className="flex flex-col items-center py-8">
-            <RotateCcw size={32} strokeWidth={1.5} className="text-muted-foreground mb-4" />
-            <h3 className="text-heading font-semibold text-foreground mb-2">Revise What You've Studied</h3>
-            <p className="text-small text-muted-foreground text-center max-w-sm mb-4">
-              Generate audio summaries of topics you've already covered. Perfect for revision on the go.
-            </p>
-            <BlitzButton>
-              <Sparkles size={16} strokeWidth={1.5} /> Generate Revision Audio
-            </BlitzButton>
-          </BlitzCard>
+          <p className="text-[11px] text-muted-foreground">Browser TTS — works offline. Download requires ElevenLabs key.</p>
         </motion.div>
       )}
-    </div>
+    </ToolWorkspace>
   );
 }

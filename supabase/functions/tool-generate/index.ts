@@ -9,7 +9,8 @@ const PROMPTS: Record<string, string> = {
   summary: `You are PrepBlitz Summary. Create a clear, structured study summary using ### section headings, short paragraphs, and bullet points. Highlight key terms in **bold**. Be concise but comprehensive.`,
   flashcards: `You are PrepBlitz Flashcards. Generate 8-12 flashcards from the content. Output ONLY this format, one card per pair:\nQ: <question>\nA: <answer>\n\n(blank line between cards). Keep questions specific and answers concise.`,
   quiz: `You are PrepBlitz Quiz. Generate 5 multiple-choice questions. Output strict JSON only (no markdown, no prose), shape: {"questions":[{"q":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"..."}]}.`,
-  cheatsheet: `You are PrepBlitz Cheatsheet. Produce a dense, well-organized markdown cheatsheet using ### headings, bullet lists, tables where useful, and **bold** key terms.`,
+  cheatsheet: `You are PrepBlitz Cheatsheet. Produce a dense, well-organized markdown cheatsheet using ## headings, bullet lists, **bold** key terms, and \`code\` for formulas. Max 600 words.`,
+  script: `You are PrepBlitz Audiobook narrator. Convert the source into a clean, conversational spoken script. NO markdown, NO headings, NO bullets, NO special characters. Use natural transitions and short sentences suitable for text-to-speech. Aim for 300-500 words.`,
 };
 
 serve(async (req) => {
