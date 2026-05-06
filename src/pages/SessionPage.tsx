@@ -312,6 +312,33 @@ export default function SessionPage() {
     return docCtx ? `Context from uploaded documents:\n${docCtx}\n\n---\n\n` : "";
   };
 
+
+  // Build PDF page index when an eligible PDF tab activates
+  const isTextPdfTab = useCallback((tab: DocTab | undefined) => {
+    if (!SMART_PDF_ENABLED || !tab) return false;
+    if (tab.type !== "pdf") return false;
+    if (!tab.content || tab.content.length < 100) return false;
+    return true;
+  }, []);
+
+  useEffect(() => {
+    if (!SMART_PDF_ENABLED) return;
+    const tab = tabs.find(t => t.id === activeTabId);
+    if (!isTextPdfTab(tab) || !tab) {
+      pageIndexRef.current = [];
+      indexedTabIdRef.current = null;
+      return;
+    }
+    if (indexedTabIdRef.current === tab.id && pageIndexRef.current.length > 0) return;
+    let cancelled = false;
+    indexedTabIdRef.current = tab.id;
+    pageIndexRef.current = [];
+    buildPageIndex(tab.url)
+      .then(idx => { if (!cancelled && indexedTabIdRef.current === tab.id) pageIndexRef.current = idx; })
+      .catch(e => console.warn("smart-pdf index failed", e));
+    return () => { cancelled = true; };
+  }, [activeTabId, tabs, isTextPdfTab]);
+
   const handleSend = async (text: string) => {
     if (!isOwner) return;
     if (!topic) setTopic(text.slice(0, 40));
@@ -324,8 +351,26 @@ export default function SessionPage() {
     if (ctx && all.length > 0) {
       all[all.length - 1] = { role: "user", content: ctx + text };
     }
+
+    // Smart PDF nav — fire-and-forget, never blocks chat
+    if (SMART_PDF_ENABLED) {
+      const tab = tabs.find(t => t.id === activeTabId);
+      if (isTextPdfTab(tab)) {
+        const keywords = extractKeywords(text);
+        setTimeout(() => {
+          if (pageIndexRef.current.length === 0) return;
+          const best = findBestPage(pageIndexRef.current, keywords);
+          if (best && best.page !== pdfTargetPage) {
+            setPdfTargetPage(best.page);
+            setPdfJumpToast({ page: best.page, keyword: best.keyword, nonce: Date.now() });
+          }
+        }, 400);
+      }
+    }
+
     await streamChat(all);
   };
+
 
   const handleFollowUp = async (kind: "detail" | "simplify") => {
     const lastUser = [...messages].reverse().find(m => m.role === "user");
