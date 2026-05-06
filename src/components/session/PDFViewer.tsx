@@ -48,7 +48,7 @@ export default function PDFViewer({ fileUrl, fileName, targetPage, jumpToast }: 
       }
     };
     tryScroll();
-  }, [targetPage, numPages]);
+  }, [targetPage, numPages, jumpToast?.nonce]);
 
   // Toast lifecycle
   useEffect(() => {
