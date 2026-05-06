@@ -11,6 +11,7 @@ import { toast } from "@/hooks/use-toast";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { useActiveSession } from "@/contexts/SessionContext";
 import { consumePendingUploads, hasPendingUploads } from "@/lib/pendingUploads";
+import { SMART_PDF_ENABLED, buildPageIndex, extractKeywords, findBestPage, type PageEntry } from "@/lib/smartPdfNav";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 const OCR_MAX_BYTES = 25 * 1024 * 1024;
