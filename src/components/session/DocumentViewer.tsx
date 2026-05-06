@@ -18,6 +18,8 @@ interface DocumentViewerProps {
   onSelectTab: (id: string) => void;
   onCloseTab: (id: string) => void;
   onUpload: (files: FileList) => void;
+  pdfTargetPage?: number | null;
+  pdfJumpToast?: { page: number; keyword: string; nonce: number } | null;
 }
 
 const ICON_MAP = {
