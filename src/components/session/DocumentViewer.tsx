@@ -29,7 +29,7 @@ const ICON_MAP = {
   text: FileText,
 };
 
-export default function DocumentViewer({ tabs, activeTabId, onSelectTab, onCloseTab, onUpload }: DocumentViewerProps) {
+export default function DocumentViewer({ tabs, activeTabId, onSelectTab, onCloseTab, onUpload, pdfTargetPage, pdfJumpToast }: DocumentViewerProps) {
   const [dragOver, setDragOver] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const active = tabs.find(t => t.id === activeTabId);
