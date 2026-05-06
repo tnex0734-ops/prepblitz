@@ -314,30 +314,33 @@ export default function SessionPage() {
 
 
   // Build PDF page index when an eligible PDF tab activates
-  const isTextPdfTab = useCallback((tab: DocTab | undefined) => {
+  const isPdfTab = useCallback((tab: DocTab | undefined) => {
     if (!SMART_PDF_ENABLED || !tab) return false;
-    if (tab.type !== "pdf") return false;
-    if (!tab.content || tab.content.length < 100) return false;
-    return true;
+    return tab.type === "pdf";
   }, []);
 
   useEffect(() => {
     if (!SMART_PDF_ENABLED) return;
     const tab = tabs.find(t => t.id === activeTabId);
-    if (!isTextPdfTab(tab) || !tab) {
+    if (!isPdfTab(tab) || !tab) {
       pageIndexRef.current = [];
       indexedTabIdRef.current = null;
       return;
     }
-    if (indexedTabIdRef.current === tab.id && pageIndexRef.current.length > 0) return;
+    if (indexedTabIdRef.current === tab.id) return;
     let cancelled = false;
     indexedTabIdRef.current = tab.id;
     pageIndexRef.current = [];
     buildPageIndex(tab.url)
-      .then(idx => { if (!cancelled && indexedTabIdRef.current === tab.id) pageIndexRef.current = idx; })
-      .catch(e => console.warn("smart-pdf index failed", e));
+      .then(idx => {
+        if (cancelled || indexedTabIdRef.current !== tab.id) return;
+        pageIndexRef.current = idx;
+        const totalChars = idx.reduce((n, p) => n + p.text.length, 0);
+        console.log(`[smart-pdf] indexed ${idx.length} pages, ${totalChars} chars`);
+      })
+      .catch(e => console.warn("[smart-pdf] index failed", e));
     return () => { cancelled = true; };
-  }, [activeTabId, tabs, isTextPdfTab]);
+  }, [activeTabId, tabs, isPdfTab]);
 
   const handleSend = async (text: string) => {
     if (!isOwner) return;
