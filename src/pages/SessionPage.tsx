@@ -613,6 +613,8 @@ export default function SessionPage() {
                   onSelectTab={setActiveTabId}
                   onCloseTab={handleCloseTab}
                   onUpload={handleUpload}
+                  pdfTargetPage={pdfTargetPage}
+                  pdfJumpToast={pdfJumpToast}
                 />
               </ResizablePanel>
               <ResizableHandle withHandle className="hidden md:flex hover:bg-primary/40 transition-colors" />
