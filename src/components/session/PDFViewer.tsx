@@ -36,12 +36,19 @@ export default function PDFViewer({ fileUrl, fileName, targetPage, jumpToast }: 
     return () => ro.disconnect();
   }, []);
 
-  // Scroll to target page when requested
+  // Scroll to target page when requested (re-trigger via toast nonce)
   useEffect(() => {
     if (!targetPage || !numPages) return;
-    const el = pageRefs.current[targetPage];
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [targetPage, numPages]);
+    const tryScroll = (attempt = 0) => {
+      const el = pageRefs.current[targetPage];
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (attempt < 10) {
+        setTimeout(() => tryScroll(attempt + 1), 150);
+      }
+    };
+    tryScroll();
+  }, [targetPage, numPages, jumpToast?.nonce]);
 
   // Toast lifecycle
   useEffect(() => {
