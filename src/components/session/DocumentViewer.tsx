@@ -163,7 +163,7 @@ function DocContent({ tab, pdfTargetPage, pdfJumpToast }: { tab: DocTab; pdfTarg
     return (
       <div className="h-full flex flex-col">
         <div className="flex-1 min-h-0">
-          <PDFViewer fileUrl={tab.url} fileName={tab.name} />
+          <PDFViewer fileUrl={tab.url} fileName={tab.name} targetPage={pdfTargetPage} jumpToast={pdfJumpToast} />
         </div>
         {tab.content && (
           <details className="border-t border-border bg-card max-h-40 overflow-auto shrink-0">
