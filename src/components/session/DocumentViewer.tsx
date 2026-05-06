@@ -18,6 +18,8 @@ interface DocumentViewerProps {
   onSelectTab: (id: string) => void;
   onCloseTab: (id: string) => void;
   onUpload: (files: FileList) => void;
+  pdfTargetPage?: number | null;
+  pdfJumpToast?: { page: number; keyword: string; nonce: number } | null;
 }
 
 const ICON_MAP = {
@@ -27,7 +29,7 @@ const ICON_MAP = {
   text: FileText,
 };
 
-export default function DocumentViewer({ tabs, activeTabId, onSelectTab, onCloseTab, onUpload }: DocumentViewerProps) {
+export default function DocumentViewer({ tabs, activeTabId, onSelectTab, onCloseTab, onUpload, pdfTargetPage, pdfJumpToast }: DocumentViewerProps) {
   const [dragOver, setDragOver] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const active = tabs.find(t => t.id === activeTabId);
@@ -133,13 +135,13 @@ export default function DocumentViewer({ tabs, activeTabId, onSelectTab, onClose
 
       {/* Active tab content */}
       <div className="flex-1 overflow-auto">
-        {active && <DocContent tab={active} />}
+        {active && <DocContent tab={active} pdfTargetPage={pdfTargetPage} pdfJumpToast={pdfJumpToast} />}
       </div>
     </div>
   );
 }
 
-function DocContent({ tab }: { tab: DocTab }) {
+function DocContent({ tab, pdfTargetPage, pdfJumpToast }: { tab: DocTab; pdfTargetPage?: number | null; pdfJumpToast?: { page: number; keyword: string; nonce: number } | null }) {
   if (tab.loading) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-2 text-muted-foreground">
@@ -161,7 +163,7 @@ function DocContent({ tab }: { tab: DocTab }) {
     return (
       <div className="h-full flex flex-col">
         <div className="flex-1 min-h-0">
-          <PDFViewer fileUrl={tab.url} fileName={tab.name} />
+          <PDFViewer fileUrl={tab.url} fileName={tab.name} targetPage={pdfTargetPage} jumpToast={pdfJumpToast} />
         </div>
         {tab.content && (
           <details className="border-t border-border bg-card max-h-40 overflow-auto shrink-0">
