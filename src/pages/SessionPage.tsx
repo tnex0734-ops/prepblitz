@@ -51,6 +51,12 @@ export default function SessionPage() {
   const [tabs, setTabs] = useState<DocTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
 
+  // Smart PDF nav (feature-flagged)
+  const pageIndexRef = useRef<PageEntry[]>([]);
+  const indexedTabIdRef = useRef<string | null>(null);
+  const [pdfTargetPage, setPdfTargetPage] = useState<number | null>(null);
+  const [pdfJumpToast, setPdfJumpToast] = useState<{ page: number; keyword: string; nonce: number } | null>(null);
+
   // Previous chats panel
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
