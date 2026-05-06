@@ -141,7 +141,7 @@ export default function DocumentViewer({ tabs, activeTabId, onSelectTab, onClose
   );
 }
 
-function DocContent({ tab }: { tab: DocTab }) {
+function DocContent({ tab, pdfTargetPage, pdfJumpToast }: { tab: DocTab; pdfTargetPage?: number | null; pdfJumpToast?: { page: number; keyword: string; nonce: number } | null }) {
   if (tab.loading) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-2 text-muted-foreground">
