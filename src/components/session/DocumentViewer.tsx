@@ -135,7 +135,7 @@ export default function DocumentViewer({ tabs, activeTabId, onSelectTab, onClose
 
       {/* Active tab content */}
       <div className="flex-1 overflow-auto">
-        {active && <DocContent tab={active} />}
+        {active && <DocContent tab={active} pdfTargetPage={pdfTargetPage} pdfJumpToast={pdfJumpToast} />}
       </div>
     </div>
   );
