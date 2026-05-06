@@ -358,12 +358,17 @@ export default function SessionPage() {
     // Smart PDF nav — fire-and-forget, never blocks chat
     if (SMART_PDF_ENABLED) {
       const tab = tabs.find(t => t.id === activeTabId);
-      if (isTextPdfTab(tab)) {
+      if (isPdfTab(tab)) {
         const keywords = extractKeywords(text);
+        console.log("[smart-pdf] keywords:", keywords, "indexed pages:", pageIndexRef.current.length);
         setTimeout(() => {
-          if (pageIndexRef.current.length === 0) return;
+          if (pageIndexRef.current.length === 0) {
+            console.log("[smart-pdf] index not ready yet, skipping jump");
+            return;
+          }
           const best = findBestPage(pageIndexRef.current, keywords);
-          if (best && best.page !== pdfTargetPage) {
+          console.log("[smart-pdf] best match:", best);
+          if (best) {
             setPdfTargetPage(best.page);
             setPdfJumpToast({ page: best.page, keyword: best.keyword, nonce: Date.now() });
           }
