@@ -52,7 +52,7 @@ export default function AdaptiveQuizPage() {
 
   const reset = () => { setQuestions([]); setIdx(0); setSelected(null); setScore(0); setDone(false); };
 
-  const status = isGenerating ? "generating" : done ? "complete" : questions.length ? "generating" : "idle";
+  const status: "idle" | "generating" | "complete" = isGenerating ? "generating" : done || questions.length ? "complete" : "idle";
 
   return (
     <ToolWorkspace icon={Brain} name="Adaptive Quiz" description="MCQs with instant feedback and explanations." status={status}>

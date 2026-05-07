@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Upload, FileText, X, Loader2, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { extractText } from "@/lib/extractText";
@@ -33,9 +33,9 @@ export default function ToolInput({
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Auto-collapse when generating output
-  if (hasOutput && !collapsed && !extracting && !isGenerating) {
-    setTimeout(() => setCollapsed(true), 0);
-  }
+  useEffect(() => {
+    if (hasOutput && !extracting && !isGenerating) setCollapsed(true);
+  }, [hasOutput, extracting, isGenerating]);
 
   const handleFile = async (f: File) => {
     setFile(f);
@@ -70,9 +70,12 @@ export default function ToolInput({
           <FileText size={15} strokeWidth={1.5} className="text-primary shrink-0" />
           <span className="text-[13px] text-foreground truncate font-medium">{sourceLabel}</span>
           {active?.subjectName && !file && !topic && (
-            <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-              Session ready
-            </span>
+            <button
+              onClick={(e) => { e.stopPropagation(); handleTopicChange(active.subjectName!); }}
+              className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors"
+            >
+              Use “{active.subjectName}”
+            </button>
           )}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
