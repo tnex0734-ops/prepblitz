@@ -33,9 +33,9 @@ export default function ToolInput({
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Auto-collapse when generating output
-  if (hasOutput && !collapsed && !extracting && !isGenerating) {
-    setTimeout(() => setCollapsed(true), 0);
-  }
+  useEffect(() => {
+    if (hasOutput && !extracting && !isGenerating) setCollapsed(true);
+  }, [hasOutput, extracting, isGenerating]);
 
   const handleFile = async (f: File) => {
     setFile(f);
