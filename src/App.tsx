@@ -80,14 +80,24 @@ function AppRoutes() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Set up listener BEFORE initial fetch
-    const { data: sub } = supabase.auth.onAuthStateChange((_evt, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((evt, session) => {
       setHasSession(!!session);
+      // Purge stale tokens if a refresh failed, so we don't loop forever.
+      if (evt === "TOKEN_REFRESHED" && !session) {
+        try {
+          Object.keys(localStorage)
+            .filter((k) => k.startsWith("sb-") && k.endsWith("-auth-token"))
+            .forEach((k) => localStorage.removeItem(k));
+        } catch {}
+      }
     });
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setHasSession(!!session);
-      setAuthReady(true);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        setHasSession(!!session);
+        setAuthReady(true);
+      })
+      .catch(() => setAuthReady(true));
     return () => sub.subscription.unsubscribe();
   }, []);
 
