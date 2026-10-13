@@ -166,7 +166,7 @@ export default function AuthPage() {
               )}
               {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-foreground">{error}</p>}
               {notice && <div role="status" className="flex gap-3 rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm leading-relaxed text-foreground"><Mail size={20} strokeWidth={1.5} className="mt-0.5 shrink-0 text-primary" /><p>{notice}</p></div>}
-              <BlitzButton type="submit" fullWidth disabled={!!busy} className="h-12 rounded-lg text-sm font-semibold">
+              <BlitzButton type="submit" fullWidth disabled={!!busy} className="h-12 rounded-lg text-sm font-semibold !text-primary-foreground">
                 {busy === "email" ? <Loader2 size={18} strokeWidth={1.5} className="animate-spin" /> : null}
                 {busy === "email" ? "One moment…" : mode === "forgot" ? "Send reset link" : mode === "signup" ? "Create my account" : "Let’s blitz"}
                 {!busy && <ArrowRight size={18} strokeWidth={1.5} />}
