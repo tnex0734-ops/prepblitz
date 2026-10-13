@@ -26,6 +26,7 @@ import AudiobookPage from "@/pages/tools/AudiobookPage";
 import VideoSuggestionsPage from "@/pages/tools/VideoSuggestionsPage";
 import VoiceAssistantPage from "@/pages/tools/VoiceAssistantPage";
 import CollabSessionPage from "@/pages/tools/CollabSessionPage";
+import { takeAuthDestination } from "@/lib/authNavigation";
 
 const queryClient = new QueryClient();
 
@@ -92,9 +93,9 @@ function AppRoutes() {
       }
     });
     supabase.auth
-      .getSession()
-      .then(({ data: { session } }) => {
-        setHasSession(!!session);
+      .getUser()
+      .then(({ data: { user } }) => {
+        setHasSession(!!user);
         setAuthReady(true);
       })
       .catch(() => setAuthReady(true));
@@ -109,7 +110,7 @@ function AppRoutes() {
       const ret = encodeURIComponent(location.pathname + location.search);
       navigate(`/auth?returnUrl=${ret}`, { replace: true });
     } else if (hasSession && location.pathname === "/auth") {
-      navigate("/", { replace: true });
+      navigate(takeAuthDestination(new URLSearchParams(location.search).get("returnUrl")), { replace: true });
     }
   }, [authReady, hasSession, location.pathname, location.search, navigate]);
 
