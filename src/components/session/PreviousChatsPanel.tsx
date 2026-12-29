@@ -1,16 +1,8 @@
-import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, MessageSquare, Plus, Trash2, Home } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { formatDistanceToNow } from "date-fns";
-
-interface PreviousChat {
-  id: string;
-  title: string;
-  preview: string | null;
-  updated_at: string;
-}
+import { demoStore, useDemoStore } from "@/lib/demoStore";
 
 interface PreviousChatsPanelProps {
   collapsed: boolean;
@@ -28,43 +20,11 @@ export default function PreviousChatsPanel({
   onNewChat,
 }: PreviousChatsPanelProps) {
   const navigate = useNavigate();
-  const [chats, setChats] = useState<PreviousChat[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { chats } = useDemoStore();
 
-  useEffect(() => {
-    let mounted = true;
-
-    const load = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setLoading(false); return; }
-      const { data } = await supabase
-        .from("previous_chats")
-        .select("id, title, preview, updated_at")
-        .eq("user_id", user.id)
-        .order("updated_at", { ascending: false })
-        .limit(50);
-      if (mounted) {
-        setChats(data || []);
-        setLoading(false);
-      }
-    };
-    load();
-
-    // Realtime subscription
-    const channel = supabase
-      .channel("previous_chats_changes")
-      .on("postgres_changes", { event: "*", schema: "public", table: "previous_chats" }, () => {
-        load();
-      })
-      .subscribe();
-
-    return () => { mounted = false; supabase.removeChannel(channel); };
-  }, []);
-
-  const handleDelete = async (id: string, e: React.MouseEvent) => {
+  const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    await supabase.from("previous_chats").delete().eq("id", id);
-    setChats(prev => prev.filter(c => c.id !== id));
+    demoStore.deleteChat(id);
   };
 
   return (
@@ -109,10 +69,7 @@ export default function PreviousChatsPanel({
       {/* Chat list */}
       {!collapsed && (
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
-          {loading && (
-            <div className="text-[11px] text-muted-foreground px-2 py-3">Loading...</div>
-          )}
-          {!loading && chats.length === 0 && (
+          {chats.length === 0 && (
             <div className="text-[11px] text-muted-foreground px-2 py-3">No previous chats yet</div>
           )}
           {chats.map((chat) => {

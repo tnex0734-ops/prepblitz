@@ -1,7 +1,8 @@
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Plus, FileText, Image as ImageIcon, FileType, Upload, Loader2 } from "lucide-react";
+import { X, Plus, FileText, Image as ImageIcon, FileType, Upload, Loader2, Sparkles } from "lucide-react";
 import PDFViewer from "./PDFViewer";
+import { DEMO_DOCS, type DemoDocMeta } from "@/lib/demoData";
 
 export interface DocTab {
   id: string;
@@ -18,6 +19,7 @@ interface DocumentViewerProps {
   onSelectTab: (id: string) => void;
   onCloseTab: (id: string) => void;
   onUpload: (files: FileList) => void;
+  onLoadDemoDoc?: (doc: DemoDocMeta) => void;
   pdfTargetPage?: number | null;
   pdfJumpToast?: { page: number; keyword: string; nonce: number } | null;
 }
@@ -29,10 +31,19 @@ const ICON_MAP = {
   text: FileText,
 };
 
-export default function DocumentViewer({ tabs, activeTabId, onSelectTab, onCloseTab, onUpload, pdfTargetPage, pdfJumpToast }: DocumentViewerProps) {
+export default function DocumentViewer({
+  tabs,
+  activeTabId,
+  onSelectTab,
+  onCloseTab,
+  onUpload,
+  onLoadDemoDoc,
+  pdfTargetPage,
+  pdfJumpToast,
+}: DocumentViewerProps) {
   const [dragOver, setDragOver] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-  const active = tabs.find(t => t.id === activeTabId);
+  const active = tabs.find((t) => t.id === activeTabId);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -47,17 +58,41 @@ export default function DocumentViewer({ tabs, activeTabId, onSelectTab, onClose
           Documents
         </div>
         <div
-          onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragOver(true);
+          }}
           onDragLeave={() => setDragOver(false)}
           onDrop={handleDrop}
           onClick={() => fileInput.current?.click()}
-          className={`flex-1 m-4 flex flex-col items-center justify-center gap-3 border-2 border-dashed rounded-2xl cursor-pointer transition-colors ${dragOver ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}
+          className={`flex-1 m-4 flex flex-col items-center justify-center gap-3 border-2 border-dashed rounded-2xl cursor-pointer transition-colors px-4 ${dragOver ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}
         >
           <Upload size={32} strokeWidth={1.5} className="text-muted-foreground" />
           <div className="text-center">
             <p className="text-small font-medium text-foreground">Drop files here or click to upload</p>
             <p className="text-[11px] text-muted-foreground mt-1">PDF, DOCX, TXT, PNG, JPG</p>
           </div>
+          {onLoadDemoDoc && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="mt-2 flex flex-wrap items-center justify-center gap-2 max-w-md"
+            >
+              <span className="w-full text-center text-[10px] uppercase tracking-wider text-muted-foreground">
+                Or open a demo PDF
+              </span>
+              {DEMO_DOCS.map((doc) => (
+                <button
+                  key={doc.id}
+                  type="button"
+                  onClick={() => onLoadDemoDoc(doc)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/25 bg-primary/10 text-primary text-[11px] font-medium hover:bg-primary/20 transition-colors"
+                >
+                  <Sparkles size={11} strokeWidth={1.5} />
+                  {doc.shortLabel}
+                </button>
+              ))}
+            </div>
+          )}
           <input
             ref={fileInput}
             type="file"
@@ -70,6 +105,10 @@ export default function DocumentViewer({ tabs, activeTabId, onSelectTab, onClose
       </div>
     );
   }
+
+  const remainingDemoDocs = onLoadDemoDoc
+    ? DEMO_DOCS.filter((d) => !tabs.some((t) => t.name === d.name))
+    : [];
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -100,7 +139,10 @@ export default function DocumentViewer({ tabs, activeTabId, onSelectTab, onClose
                 )}
                 <span className="text-[11px] font-medium truncate flex-1">{truncated}</span>
                 <button
-                  onClick={(e) => { e.stopPropagation(); onCloseTab(tab.id); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onCloseTab(tab.id);
+                  }}
                   className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-secondary transition-all shrink-0"
                   aria-label="Close tab"
                 >
@@ -123,6 +165,21 @@ export default function DocumentViewer({ tabs, activeTabId, onSelectTab, onClose
         >
           <Plus size={14} strokeWidth={1.5} />
         </button>
+        {remainingDemoDocs.length > 0 && onLoadDemoDoc && (
+          <div className="flex items-center gap-1 ml-auto pr-2 my-1 shrink-0">
+            {remainingDemoDocs.map((doc) => (
+              <button
+                key={doc.id}
+                type="button"
+                onClick={() => onLoadDemoDoc(doc)}
+                className="px-2 py-1 rounded text-[10px] font-medium text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors whitespace-nowrap"
+                title={`Open ${doc.name}`}
+              >
+                + {doc.shortLabel}
+              </button>
+            ))}
+          </div>
+        )}
         <input
           ref={fileInput}
           type="file"
@@ -141,7 +198,15 @@ export default function DocumentViewer({ tabs, activeTabId, onSelectTab, onClose
   );
 }
 
-function DocContent({ tab, pdfTargetPage, pdfJumpToast }: { tab: DocTab; pdfTargetPage?: number | null; pdfJumpToast?: { page: number; keyword: string; nonce: number } | null }) {
+function DocContent({
+  tab,
+  pdfTargetPage,
+  pdfJumpToast,
+}: {
+  tab: DocTab;
+  pdfTargetPage?: number | null;
+  pdfJumpToast?: { page: number; keyword: string; nonce: number } | null;
+}) {
   if (tab.loading) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-2 text-muted-foreground">

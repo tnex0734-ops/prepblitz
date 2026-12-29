@@ -1,29 +1,37 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Layers, Save } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import ToolWorkspace from "@/components/tools/ToolWorkspace";
 import ToolInput from "@/components/tools/ToolInput";
 import FlashCard from "@/components/FlashCard";
+import { generateToolWithFallback } from "@/lib/demoAi";
+import { demoStore, useDemoStore } from "@/lib/demoStore";
 
-interface Card { question: string; answer: string; }
+interface Card {
+  question: string;
+  answer: string;
+}
 
 function parseFlashcards(raw: string): Card[] {
-  // Try JSON first
   const jsonMatch = raw.match(/\[[\s\S]*\]/);
   if (jsonMatch) {
     try {
       const arr = JSON.parse(jsonMatch[0]);
       if (Array.isArray(arr) && arr.length) {
-        return arr.map((c: any) => ({
-          question: c.front || c.question || c.q || "",
-          answer: c.back || c.answer || c.a || "",
-        })).filter(c => c.question && c.answer);
+        return arr
+          .map((item: unknown) => {
+            const c = item as Record<string, unknown>;
+            const q = String(c.front ?? c.question ?? c.q ?? "");
+            const a = String(c.back ?? c.answer ?? c.a ?? "");
+            return { question: q, answer: a };
+          })
+          .filter((c) => c.question && c.answer);
       }
-    } catch {}
+    } catch {
+      // Fallback to Q:/A: parser below
+    }
   }
-  // Q:/A: format fallback
   const cards: Card[] = [];
   const blocks = raw.split(/\n\s*\n/);
   for (const b of blocks) {
@@ -35,41 +43,47 @@ function parseFlashcards(raw: string): Card[] {
 }
 
 export default function FlashcardsPage() {
+  const { flashcards: savedCards } = useDemoStore();
   const [source, setSource] = useState<{ text: string; name: string }>({ text: "", name: "" });
   const [cards, setCards] = useState<Card[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const generate = async () => {
     if (!source.text) return;
-    setIsGenerating(true); setCards([]);
+    setIsGenerating(true);
+    setCards([]);
     try {
       const isTopic = source.name === "topic";
-      const { data, error } = await supabase.functions.invoke("tool-generate", {
-        body: { tool: "flashcards", content: isTopic ? "" : source.text, topic: isTopic ? source.text : undefined },
+      const out = await generateToolWithFallback("flashcards", {
+        content: isTopic ? "" : source.text,
+        topic: isTopic ? source.text : undefined,
       });
-      if (error) throw error;
-      const parsed = parseFlashcards((data as any)?.output || "");
+      const parsed = parseFlashcards(out);
       if (!parsed.length) throw new Error("Couldn't parse cards — try again");
       setCards(parsed);
-    } catch (e: any) {
-      toast({ title: "Generation failed", description: e.message, variant: "destructive" });
-    } finally { setIsGenerating(false); }
+    } catch (e: unknown) {
+      toast({ title: "Generation failed", description: e instanceof Error ? e.message : "Try again", variant: "destructive" });
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
-  const saveAll = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { toast({ title: "Sign in to save", variant: "destructive" }); return; }
-    const rows = cards.map(c => ({ user_id: user.id, question: c.question, answer: c.answer }));
-    const { error } = await supabase.from("flashcards").insert(rows);
-    if (error) toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    else toast({ title: `Saved ${cards.length} flashcards` });
+  const saveAll = () => {
+    demoStore.saveFlashcards(cards, source.name || "Demo Deck");
+    toast({ title: `Saved ${cards.length} flashcards`, description: "Added to your local demo deck (+XP)." });
   };
 
   const status = isGenerating ? "generating" : cards.length ? "complete" : "idle";
 
   return (
     <ToolWorkspace icon={Layers} name="Flashcards" description="Generate flippable Q&A cards from your content." status={status}>
-      <ToolInput onReady={(text, name) => setSource({ text, name })} onGenerate={generate} isGenerating={isGenerating} hasOutput={!!cards.length} generateLabel="Generate Cards" />
+      <ToolInput
+        onReady={(text, name) => setSource({ text, name })}
+        onGenerate={generate}
+        isGenerating={isGenerating}
+        hasOutput={!!cards.length}
+        generateLabel="Generate Cards"
+      />
 
       {isGenerating && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -88,10 +102,26 @@ export default function FlashcardsPage() {
               </motion.div>
             ))}
           </motion.div>
-          <button onClick={saveAll} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-small hover:brightness-110 transition-all">
+          <button
+            onClick={saveAll}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-small hover:brightness-110 transition-all"
+          >
             <Save size={15} strokeWidth={1.5} /> Save all {cards.length} cards
           </button>
         </>
+      )}
+
+      {!isGenerating && cards.length === 0 && savedCards.length > 0 && (
+        <div className="space-y-3 pt-2">
+          <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-muted-foreground">
+            Saved Demo Deck ({savedCards.length}) · Tap any card to flip
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {savedCards.slice(0, 4).map((c) => (
+              <FlashCard key={c.id} question={c.question} answer={c.answer} compact />
+            ))}
+          </div>
+        </div>
       )}
     </ToolWorkspace>
   );

@@ -1,34 +1,40 @@
 import { motion } from "framer-motion";
-import { User, Trophy, BookOpen, Clock, Flame, Edit, Camera } from "lucide-react";
+import { Edit, Camera, Layers } from "lucide-react";
 import XPBadge from "@/components/XPBadge";
 import BlitzCard from "@/components/BlitzCard";
 import StatCard from "@/components/StatCard";
 import BlitzButton from "@/components/BlitzButton";
 import { useState, useRef } from "react";
+import { demoStore, useDemoStore } from "@/lib/demoStore";
+import { Link } from "react-router-dom";
 
 export default function ProfilePage() {
-  const [name, setName] = useState("Student");
-  const [email] = useState("student@example.com");
+  const { profile, flashcards } = useDemoStore();
   const [isEditing, setIsEditing] = useState(false);
-  const [editName, setEditName] = useState(name);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [editName, setEditName] = useState(profile.name);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSave = () => {
     const trimmed = editName.trim();
     if (trimmed) {
-      setName(trimmed);
+      demoStore.updateProfile({ name: trimmed });
     }
     setIsEditing(false);
   };
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setAvatarUrl(url);
-    }
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        demoStore.updateProfile({ avatarUrl: reader.result });
+      }
+    };
+    reader.readAsDataURL(file);
   };
+
+  const hoursStudied = Math.max(1, Math.round(profile.totalMinutes / 60));
 
   return (
     <div className="max-w-2xl mx-auto px-4 md:px-8 py-8 space-y-6">
@@ -38,11 +44,15 @@ export default function ProfilePage() {
         className="text-center"
       >
         <div className="relative w-20 h-20 mx-auto mb-4">
-          {avatarUrl ? (
-            <img src={avatarUrl} alt="Profile" className="w-20 h-20 rounded-full object-cover border-2 border-primary" />
+          {profile.avatarUrl ? (
+            <img
+              src={profile.avatarUrl}
+              alt="Profile"
+              className="w-20 h-20 rounded-full object-cover border-2 border-primary"
+            />
           ) : (
             <div className="w-20 h-20 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center">
-              <span className="text-display-m text-primary">{name[0]?.toUpperCase()}</span>
+              <span className="text-display-m text-primary">{profile.name[0]?.toUpperCase()}</span>
             </div>
           )}
           <input type="file" ref={fileInputRef} onChange={handleAvatarChange} className="hidden" accept="image/*" />
@@ -69,13 +79,20 @@ export default function ProfilePage() {
           </div>
         ) : (
           <div className="flex items-center justify-center gap-2 mb-1">
-            <h1 className="text-heading text-foreground">{name}</h1>
-            <button onClick={() => { setEditName(name); setIsEditing(true); }} className="text-muted-foreground hover:text-foreground transition-colors">
+            <h1 className="text-heading text-foreground">{profile.name}</h1>
+            <button
+              onClick={() => {
+                setEditName(profile.name);
+                setIsEditing(true);
+              }}
+              className="text-muted-foreground hover:text-foreground transition-colors"
+              aria-label="Edit name"
+            >
               <Edit size={16} strokeWidth={1.5} />
             </button>
           </div>
         )}
-        <p className="text-small text-muted-foreground">{email}</p>
+        <p className="text-small text-muted-foreground">{profile.email} · Local Demo</p>
       </motion.div>
 
       <motion.div
@@ -84,7 +101,7 @@ export default function ProfilePage() {
         transition={{ delay: 0.1 }}
       >
         <BlitzCard hoverable={false}>
-          <XPBadge xp={0} />
+          <XPBadge xp={profile.xp} />
         </BlitzCard>
       </motion.div>
 
@@ -94,10 +111,31 @@ export default function ProfilePage() {
         transition={{ delay: 0.15 }}
         className="grid grid-cols-2 gap-3"
       >
-        <StatCard label="SESSIONS" value={0} />
-        <StatCard label="QUESTIONS" value={0} />
-        <StatCard label="HOURS" value={0} suffix="h" />
-        <StatCard label="BEST STREAK" value={0} />
+        <StatCard label="SESSIONS" value={profile.totalSessions} />
+        <StatCard label="QUESTIONS" value={profile.totalQuestions} />
+        <StatCard label="HOURS" value={hoursStudied} suffix="h" />
+        <StatCard label="BEST STREAK" value={profile.bestStreak} />
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+      >
+        <BlitzCard hoverable={false} className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+              <Layers size={18} strokeWidth={1.5} />
+            </div>
+            <div>
+              <p className="text-body font-semibold text-foreground">{flashcards.length} Saved Flashcards</p>
+              <p className="text-micro text-muted-foreground">Ready for quick active recall</p>
+            </div>
+          </div>
+          <Link to="/tools/flashcards">
+            <BlitzButton size="sm" variant="secondary">Review</BlitzButton>
+          </Link>
+        </BlitzCard>
       </motion.div>
     </div>
   );

@@ -24,13 +24,14 @@ export default function CheatsheetMarkdown({ content }: { content: string }) {
           thead: ({ children }) => <thead className="bg-secondary">{children}</thead>,
           th: ({ children }) => <th className="px-3 py-2 text-left font-semibold text-foreground border-b border-border">{children}</th>,
           td: ({ children }) => <td className="px-3 py-2 border-b border-border/50 text-foreground/90">{children}</td>,
-          code: ({ inline, className, children, ...props }: any) => {
+          code: ({ className, children, ...props }: any) => {
             const text = String(children).replace(/\n$/, "");
             const lang = /language-(\w+)/.exec(className || "")?.[1];
-            if (!inline && lang === "mermaid") {
+            const isBlock = Boolean(lang) || String(children).includes("\n");
+            if (isBlock && lang === "mermaid") {
               return <MermaidDiagram chart={text} />;
             }
-            if (inline) {
+            if (!isBlock) {
               return (
                 <code className="px-1.5 py-0.5 rounded bg-secondary text-primary font-mono text-xs" {...props}>
                   {children}

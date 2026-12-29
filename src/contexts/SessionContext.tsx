@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { demoStore } from "@/lib/demoStore";
 
 export interface ActiveSession {
   sessionId: string;
@@ -27,25 +27,35 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const setActive = useCallback((s: ActiveSession | null) => {
     setActiveState(s);
-    if (s) localStorage.setItem(KEY, s.sessionId);
-    else localStorage.removeItem(KEY);
+    try {
+      if (s) localStorage.setItem(KEY, s.sessionId);
+      else localStorage.removeItem(KEY);
+    } catch {
+      // Ignore storage errors
+    }
   }, []);
 
   const loadFromStorage = useCallback(async () => {
-    const id = localStorage.getItem(KEY);
-    if (!id) return;
-    const { data: s } = await supabase
-      .from("sessions")
-      .select("id, subject_id, mode, subjects(name)")
-      .eq("id", id)
-      .maybeSingle();
-    if (s) {
+    const state = demoStore.getState();
+    let id: string | null = null;
+    try {
+      id = localStorage.getItem(KEY);
+    } catch {
+      id = null;
+    }
+    const session = (id && state.sessions.find((s) => s.id === id)) || state.sessions[0] || null;
+    if (session) {
       setActiveState({
-        sessionId: s.id,
-        subjectId: s.subject_id,
-        subjectName: (s as any).subjects?.name || null,
-        mode: (s.mode as "fast" | "deep") || "fast",
+        sessionId: session.id,
+        subjectId: session.subject_id,
+        subjectName: session.subject_name,
+        mode: session.mode || "fast",
       });
+      try {
+        localStorage.setItem(KEY, session.id);
+      } catch {
+        // Ignore storage errors
+      }
     }
   }, []);
 

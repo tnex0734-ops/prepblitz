@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Moon, Sun, Bell, BellOff, Volume2, VolumeX, Info } from "lucide-react";
+import { Moon, Sun, Bell, BellOff, Volume2, VolumeX, Info, RotateCcw } from "lucide-react";
 import BlitzCard from "@/components/BlitzCard";
+import BlitzButton from "@/components/BlitzButton";
+import { demoStore, useDemoStore } from "@/lib/demoStore";
+import { toast } from "@/hooks/use-toast";
 
 interface ToggleRowProps {
   icon: React.ReactNode;
@@ -33,9 +36,8 @@ function ToggleRow({ icon, label, description, enabled, onToggle }: ToggleRowPro
 }
 
 export default function SettingsPage() {
+  const { settings } = useDemoStore();
   const [darkMode, setDarkMode] = useState(document.documentElement.classList.contains("dark"));
-  const [notifications, setNotifications] = useState(true);
-  const [soundEffects, setSoundEffects] = useState(true);
 
   const toggleTheme = () => {
     const next = !darkMode;
@@ -46,6 +48,11 @@ export default function SettingsPage() {
       document.documentElement.classList.remove("dark");
     }
     localStorage.setItem("prepblitz_theme", next ? "dark" : "light");
+  };
+
+  const handleResetDemo = () => {
+    demoStore.reset();
+    toast({ title: "Demo data reset", description: "Restored sample subjects, PDFs, chats, and stats." });
   };
 
   return (
@@ -74,32 +81,37 @@ export default function SettingsPage() {
         <h2 className="text-subheading font-semibold text-foreground mb-3">Notifications</h2>
         <BlitzCard hoverable={false} className="divide-y divide-border">
           <ToggleRow
-            icon={notifications ? <Bell size={20} strokeWidth={1.5} /> : <BellOff size={20} strokeWidth={1.5} />}
+            icon={settings.notifications ? <Bell size={20} strokeWidth={1.5} /> : <BellOff size={20} strokeWidth={1.5} />}
             label="Push Notifications"
             description="Streak reminders and study nudges"
-            enabled={notifications}
-            onToggle={() => setNotifications(!notifications)}
+            enabled={settings.notifications}
+            onToggle={() => demoStore.updateSettings({ notifications: !settings.notifications })}
           />
           <ToggleRow
-            icon={soundEffects ? <Volume2 size={20} strokeWidth={1.5} /> : <VolumeX size={20} strokeWidth={1.5} />}
+            icon={settings.soundEffects ? <Volume2 size={20} strokeWidth={1.5} /> : <VolumeX size={20} strokeWidth={1.5} />}
             label="Sound Effects"
             description="XP gains, correct answers, level ups"
-            enabled={soundEffects}
-            onToggle={() => setSoundEffects(!soundEffects)}
+            enabled={settings.soundEffects}
+            onToggle={() => demoStore.updateSettings({ soundEffects: !settings.soundEffects })}
           />
         </BlitzCard>
       </motion.div>
 
-      {/* About */}
+      {/* About & Demo Data */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-        <h2 className="text-subheading font-semibold text-foreground mb-3">About</h2>
-        <BlitzCard hoverable={false}>
-          <div className="flex items-center gap-3">
-            <Info size={20} strokeWidth={1.5} className="text-muted-foreground" />
-            <div>
-              <p className="text-body text-foreground">PrepBlitz v1.0</p>
-              <p className="text-micro text-muted-foreground">Study smarter. Not harder.</p>
+        <h2 className="text-subheading font-semibold text-foreground mb-3">About & Demo Data</h2>
+        <BlitzCard hoverable={false} className="space-y-4">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center gap-3">
+              <Info size={20} strokeWidth={1.5} className="text-muted-foreground" />
+              <div>
+                <p className="text-body text-foreground">PrepBlitz v1.0 · Demo Mode</p>
+                <p className="text-micro text-muted-foreground">Local workspace with sample PDFs and study data.</p>
+              </div>
             </div>
+            <BlitzButton size="sm" variant="secondary" onClick={handleResetDemo}>
+              <RotateCcw size={14} strokeWidth={1.5} /> Reset Demo Data
+            </BlitzButton>
           </div>
         </BlitzCard>
       </motion.div>

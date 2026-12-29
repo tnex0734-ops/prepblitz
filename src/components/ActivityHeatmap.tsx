@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useMemo } from "react";
+import { useDemoStore } from "@/lib/demoStore";
 
 interface DayData {
   date: string;
@@ -10,52 +10,18 @@ const WEEKS = 24;
 const DAYS = WEEKS * 7;
 
 export default function ActivityHeatmap() {
-  const [data, setData] = useState<DayData[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { heatmapCounts } = useDemoStore();
 
-  useEffect(() => {
-    async function fetchSessions() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        // Build empty grid for new users
-        const days: DayData[] = [];
-        for (let i = DAYS - 1; i >= 0; i--) {
-          const d = new Date();
-          d.setDate(d.getDate() - i);
-          days.push({ date: d.toISOString().split("T")[0], count: 0 });
-        }
-        setData(days);
-        setLoading(false);
-        return;
-      }
-
-      const start = new Date();
-      start.setDate(start.getDate() - (DAYS - 1));
-
-      const { data: sessions } = await supabase
-        .from("sessions")
-        .select("created_at")
-        .eq("user_id", user.id)
-        .gte("created_at", start.toISOString());
-
-      const counts: Record<string, number> = {};
-      (sessions || []).forEach((s) => {
-        const date = s.created_at.split("T")[0];
-        counts[date] = (counts[date] || 0) + 1;
-      });
-
-      const days: DayData[] = [];
-      for (let i = DAYS - 1; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const key = d.toISOString().split("T")[0];
-        days.push({ date: key, count: counts[key] || 0 });
-      }
-      setData(days);
-      setLoading(false);
+  const data = useMemo<DayData[]>(() => {
+    const days: DayData[] = [];
+    for (let i = DAYS - 1; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = d.toISOString().split("T")[0];
+      days.push({ date: key, count: heatmapCounts[key] || 0 });
     }
-    fetchSessions();
-  }, []);
+    return days;
+  }, [heatmapCounts]);
 
   function intensityClass(count: number): string {
     if (count === 0) return "bg-heatmap-0";
@@ -69,13 +35,11 @@ export default function ActivityHeatmap() {
   const dayLabels = ["", "M", "", "W", "", "F", ""];
   const monthLabels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-  // Arrange into weeks (columns of 7)
   const weeks: DayData[][] = [];
   for (let i = 0; i < data.length; i += 7) {
     weeks.push(data.slice(i, i + 7));
   }
 
-  // Build month label row: show month name on the first week of each month
   const monthRow: (string | null)[] = weeks.map((w, idx) => {
     const first = w[0];
     if (!first) return null;
@@ -83,14 +47,6 @@ export default function ActivityHeatmap() {
     if (d.getDate() <= 7 || idx === 0) return monthLabels[d.getMonth()];
     return null;
   });
-
-  if (loading) {
-    return (
-      <div className="neu-raised rounded-2xl p-4 h-full flex items-center justify-center">
-        <p className="text-micro text-muted-foreground">Loading activity…</p>
-      </div>
-    );
-  }
 
   return (
     <div className="neu-raised rounded-2xl p-5 h-full flex flex-col overflow-hidden">
